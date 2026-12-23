@@ -1,0 +1,1892 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SAMR Biliard — Boshqaruv Tizimi</title>
+  <link rel="icon" type="image/jpeg" href="/static/images/logo.jpg" />
+  <link rel="stylesheet" href="/static/css/style.css?v=84" />
+</head>
+<body>
+  <div id="top-loader"></div>
+  <!-- Login Screen (2-Step: 5-digit Club ID -> Credentials) -->
+  <div id="login-screen" class="login-wrapper">
+    <div class="login-card" style="position:relative;">
+      <div class="lang-switcher login-lang-pos" data-no-i18n>
+        <button type="button" class="lang-btn active" data-lang="uz" onclick="setLang('uz')">O'Z</button>
+        <button type="button" class="lang-btn" data-lang="ru" onclick="setLang('ru')">РУ</button>
+      </div>
+      <div class="brand-header">
+        <img src="/static/images/logo.jpg" alt="SAMR Biliard" class="brand-logo-img" style="object-fit:cover;" />
+        <div class="brand-logo">SAMR <em>Biliard</em></div>
+        <p class="brand-sub">Smart Avtomatlashtirish — Mukammal Rivojlanish</p>
+      </div>
+
+      <!-- Step 1: 5-digit Club ID -->
+      <form id="club-lookup-form">
+        <div class="form-group">
+          <label>5 xonali Klub ID raqami</label>
+          <input type="text" id="club-code-input" maxlength="5" inputmode="numeric" placeholder="•••••" style="text-align:center;font-size:22px;font-weight:800;letter-spacing:4px;" required />
+        </div>
+        <div id="club-lookup-error" class="error-text hidden"></div>
+        <button type="submit" class="btn btn-primary btn-block">Davom etish →</button>
+        <button type="button" id="btn-open-register" class="btn btn-outline btn-block" style="margin-top:10px;" onclick="showRegisterStep()">+ Yangi klub ochish (7 kun bepul)</button>
+      </form>
+
+      <!-- Self-Service Club Registration -->
+      <form id="club-register-form" class="hidden">
+        <div class="form-group">
+          <label>Klub nomi</label>
+          <input type="text" id="reg-club-name" required minlength="2" placeholder="Masalan: Champion Billiard" />
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 110px;gap:10px;">
+          <div class="form-group">
+            <label>Telefon raqam</label>
+            <input type="tel" id="reg-phone" required placeholder="+99890..." />
+          </div>
+          <div class="form-group">
+            <label>Stollar</label>
+            <input type="number" id="reg-tables" min="1" max="50" value="4" required />
+          </div>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+          <div class="form-group">
+            <label>Admin login</label>
+            <input type="text" id="reg-admin-user" value="admin" minlength="3" required />
+          </div>
+          <div class="form-group">
+            <label>Parol</label>
+            <input type="password" id="reg-admin-pass" minlength="4" required placeholder="••••••" />
+          </div>
+        </div>
+        <div class="form-group">
+          <label>Kassir PIN-kodi (4 ta raqam)</label>
+          <input type="text" id="reg-cashier-pin" maxlength="4" inputmode="numeric" value="2222" required />
+        </div>
+        <label style="display:flex;align-items:center;gap:8px;font-size:12px;color:var(--muted);margin-bottom:12px;cursor:pointer;">
+          <input type="checkbox" id="reg-accept-terms" checked required />
+          <span>Ommaviy oferta shartlariga roziman</span>
+        </label>
+        <div id="reg-error" class="error-text hidden"></div>
+        <button type="submit" id="reg-submit-btn" class="btn btn-primary btn-block">Klub yaratish va boshlash →</button>
+        <button type="button" class="btn btn-ghost btn-block" style="margin-top:8px;" onclick="showClubStep()">← Orqaga (Kirish)</button>
+      </form>
+
+      <!-- Step 2: PIN Keypad or Login & Password -->
+      <div id="auth-step-2" class="hidden">
+        <div class="club-pill">
+          <div style="display:flex;align-items:center;gap:10px;">
+            <span class="club-pill-dot"></span>
+            <div>
+              <div style="font-weight:700;font-size:14px;color:#f8fafc;" id="selected-club-name">—</div>
+              <div style="font-size:11.5px;color:var(--primary-bright);font-weight:600;" id="selected-club-code"></div>
+            </div>
+          </div>
+          <button type="button" class="btn btn-ghost btn-sm" onclick="resetClubSelection()">Boshqa klub</button>
+        </div>
+
+        <div class="seg-tabs" style="width:100%;margin-bottom:16px;">
+          <button type="button" class="seg-tab active" style="flex:1;" id="mode-pin-btn" onclick="switchAuthMode('pin')">PIN kod</button>
+          <button type="button" class="seg-tab" style="flex:1;" id="mode-pass-btn" onclick="switchAuthMode('password')">Login / Parol</button>
+        </div>
+
+        <!-- PIN Pad -->
+        <div id="pin-login-box">
+          <div style="text-align:center;font-size:12.5px;color:var(--muted);">4 xonali PIN kodingizni kiriting</div>
+          <div class="pin-dots" id="pin-dots">
+            <span class="pin-dot"></span><span class="pin-dot"></span><span class="pin-dot"></span><span class="pin-dot"></span>
+          </div>
+          <div class="pin-pad">
+            <button type="button" class="pin-key" onclick="pressPin('1')">1</button>
+            <button type="button" class="pin-key" onclick="pressPin('2')">2</button>
+            <button type="button" class="pin-key" onclick="pressPin('3')">3</button>
+            <button type="button" class="pin-key" onclick="pressPin('4')">4</button>
+            <button type="button" class="pin-key" onclick="pressPin('5')">5</button>
+            <button type="button" class="pin-key" onclick="pressPin('6')">6</button>
+            <button type="button" class="pin-key" onclick="pressPin('7')">7</button>
+            <button type="button" class="pin-key" onclick="pressPin('8')">8</button>
+            <button type="button" class="pin-key" onclick="pressPin('9')">9</button>
+            <button type="button" class="pin-key muted" onclick="clearPin()">Tozalash</button>
+            <button type="button" class="pin-key" onclick="pressPin('0')">0</button>
+            <button type="button" class="pin-key muted" onclick="backspacePin()" title="O'chirish">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 4H8l-7 8 7 8h13a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2z"/><line x1="18" y1="9" x2="12" y2="15"/><line x1="12" y1="9" x2="18" y2="15"/></svg>
+            </button>
+          </div>
+          <div id="pin-error" class="error-text hidden" style="text-align:center;"></div>
+        </div>
+
+        <!-- Username / Password Form -->
+        <form id="login-form" class="hidden">
+          <div class="form-group">
+            <label>Login</label>
+            <input type="text" id="login-username" required />
+          </div>
+          <div class="form-group">
+            <label>Parol</label>
+            <input type="password" id="login-password" required />
+          </div>
+          <div id="login-error" class="error-text hidden"></div>
+          <button type="submit" class="btn btn-primary btn-block">Kirish</button>
+        </form>
+      </div>
+
+      <div class="demo-hint">
+        <a href="#" onclick="openModal('modal-oferta');return false;" style="color:var(--primary-bright);text-decoration:underline;font-size:11px;">Kirish orqali 📜 Ommaviy oferta shartlariga rozilik bildirasiz</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main App -->
+  <div id="app-shell" class="app-shell hidden">
+    <div id="sidebar-backdrop" class="sidebar-backdrop hidden" onclick="closeMobileSidebar()"></div>
+    <!-- Sidebar -->
+    <aside class="sidebar" id="app-sidebar">
+      <div class="sidebar-brand">
+        <img src="/static/images/logo.jpg" alt="SAMR" class="sidebar-logo-img" style="object-fit:cover;" />
+        <div>
+          <div class="logo-title">SAMR Biliard</div>
+          <div class="logo-sub" id="sidebar-club-badge"></div>
+        </div>
+      </div>
+      <nav class="nav-menu" id="nav-menu">
+        <button class="nav-item club-only active" data-tab="tables" id="nav-tables">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="8" cy="12" r="1.2"/><circle cx="16" cy="12" r="1.2"/></svg>
+          <span id="nav-tables-lbl">Stollar</span>
+        </button>
+
+        <!-- Cashier only -->
+        <button class="nav-item cashier-only" data-tab="bar-pos">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 22h8M12 11v11M3 3h18l-9 8-9-8z"/></svg>
+          <span>Bar</span>
+        </button>
+        <button class="nav-item cashier-only" data-tab="reservations">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+          <span>Bronlar</span>
+        </button>
+
+        <!-- Both Cashier & Admin -->
+        <button class="nav-item club-only" data-tab="debtors">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h5"/></svg>
+          <span>Qarzdorlar</span>
+        </button>
+        <button class="nav-item club-only" data-tab="archive">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="21 8 21 21 3 21 3 8"/><rect x="1" y="3" width="22" height="5"/><line x1="10" y1="12" x2="14" y2="12"/></svg>
+          <span>Arxiv</span>
+        </button>
+
+        <!-- Cashier shift trigger in sidebar -->
+        <button class="nav-item cashier-only" id="nav-shift-btn" type="button">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+          <span>Kassa smenasi</span>
+        </button>
+
+        <!-- Admin only -->
+        <button class="nav-item admin-only" data-tab="reports">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18"/><path d="M18 17V9M13 17V5M8 17v-3"/></svg>
+          <span>Hisobotlar &amp; Smenalar</span>
+        </button>
+        <button class="nav-item admin-only" data-tab="bar">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg>
+          <span>Bar &amp; Ombor</span>
+        </button>
+        <button class="nav-item admin-only" data-tab="relays">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18h6M10 22h4M12 2a7 7 0 0 0-4 12.7c.7.6 1 1.3 1 2.3h6c0-1 .3-1.7 1-2.3A7 7 0 0 0 12 2z"/></svg>
+          <span>Chiroq &amp; Rele</span>
+        </button>
+        <button class="nav-item admin-only" data-tab="users">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+          <span>Xodimlar</span>
+        </button>
+        <button class="nav-item admin-only" data-tab="vip">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+          <span>VIP Mijozlar</span>
+        </button>
+        <button class="nav-item admin-only" data-tab="settings">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+          <span>Tariflar &amp; Stollar</span>
+        </button>
+        <button class="nav-item admin-only" data-tab="receipt-settings">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+          <span>Chek &amp; Printer</span>
+        </button>
+        <button class="nav-item admin-only" data-tab="my-billing">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="1" y="4" width="22" height="16" rx="2"/><line x1="1" y1="10" x2="23" y2="10"/></svg>
+          <span>Obuna &amp; To'lov</span>
+        </button>
+
+        <!-- SuperAdmin only -->
+        <button class="nav-item superadmin-only" data-tab="clubs">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 21h18M5 21V7l8-4v18M19 21V11l-6-4"/></svg>
+          <span>Klublar (SaaS)</span>
+        </button>
+        <button class="nav-item superadmin-only" data-tab="saas-plans">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+          <span>SaaS Tariflar</span>
+        </button>
+        <button class="nav-item superadmin-only" data-tab="saas-billing">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="1" y="4" width="22" height="16" rx="2"/><line x1="1" y1="10" x2="23" y2="10"/></svg>
+          <span>To'lovlar (SaaS)</span>
+        </button>
+        <button class="nav-item superadmin-only" data-tab="saas-leads">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+          <span>Arizalar (samr.uz)</span>
+        </button>
+      </nav>
+      <div class="sidebar-footer">
+        <div class="user-card">
+          <div class="user-avatar" id="user-avatar">K</div>
+          <div>
+            <div class="user-name" id="user-badge">Kassir</div>
+            <div class="user-sub" id="user-shift-time">Smena yopiq</div>
+          </div>
+        </div>
+        <div style="display:flex;gap:6px;">
+          <button type="button" id="btn-change-pwd" class="btn btn-outline btn-sm" style="flex:1;" onclick="openModal('modal-change-password')">🔑 Parol</button>
+          <button id="logout-btn" class="btn btn-ghost btn-sm" style="flex:1;" title="Ekranni PIN bilan qulflash">🔒 Qulflash</button>
+        </div>
+        <button type="button" id="btn-return-super" class="btn btn-primary btn-sm hidden" style="width:100%;margin-top:6px;" onclick="returnToSuperAdmin()">⬅ SuperAdmin ga qaytish</button>
+      </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="main-content">
+      <header class="topbar">
+        <div class="topbar-left" style="display:flex;align-items:center;gap:10px;">
+          <button type="button" id="mobile-menu-btn" class="mobile-menu-btn" onclick="toggleMobileSidebar()" aria-label="Menu">☰</button>
+          <div>
+            <h1 id="page-title">Stollar</h1>
+            <div id="live-date-sub" class="topbar-sub">jonli holat</div>
+          </div>
+        </div>
+        <div class="topbar-right">
+          <div class="lang-switcher" data-no-i18n>
+            <button type="button" class="lang-btn active" data-lang="uz" onclick="setLang('uz')">O'Z</button>
+            <button type="button" class="lang-btn" data-lang="ru" onclick="setLang('ru')">РУ</button>
+          </div>
+          <div id="shift-status-pill" class="shift-pill club-only"><span class="dot"></span><span id="shift-pill-text">Smena yopiq</span></div>
+          <button id="new-game-top-btn" class="btn btn-primary btn-sm cashier-only" onclick="openQuickNewGameModal()">▷ Yangi o'yin</button>
+        </div>
+      </header>
+
+      <div id="sub-expiry-banner" class="hidden" style="margin-bottom:14px;padding:10px 16px;border-radius:12px;background:rgba(245,158,11,0.14);border:1px solid rgba(245,158,11,0.4);display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;">
+        <div id="sub-expiry-text" style="font-size:13px;font-weight:600;color:#fde68a;"></div>
+        <button type="button" class="btn btn-primary btn-sm" onclick="switchTab('my-billing')">💳 Obunani uzaytirish</button>
+      </div>
+
+      <!-- Tab: Tables (Cashier POS / Admin Read-Only Monitor) -->
+      <section id="tab-tables" class="tab-panel active">
+        <div class="stats-row" id="tables-summary"></div>
+        <div class="section-bar">
+          <h2>Biliard stollari</h2>
+          <div class="section-counts" id="section-counts"></div>
+        </div>
+        <div class="tables-grid" id="tables-grid"></div>
+      </section>
+
+      <!-- Tab: Bar POS (Cashier Only) -->
+      <section id="tab-bar-pos" class="tab-panel">
+        <div class="bar-pos-layout">
+          <div class="table-card bar-pos-catalog">
+            <div class="bar-mobile-sticky-top">
+              <div class="bar-search-wrap">
+                <svg class="bar-search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                <input type="text" id="bar-pos-search" class="search-input bar-pos-search" placeholder="Mahsulot qidirish..." oninput="renderBarPosPicker()" />
+              </div>
+              <div id="bar-pos-header" class="bar-pos-cats"></div>
+            </div>
+            <div class="pos-grid" id="bar-pos-picker"></div>
+          </div>
+          <div class="table-card bar-pos-cart-card" id="bar-pos-cart-card">
+            <div class="panel-header" style="margin-bottom:10px;"><h3>Savat</h3><button class="btn btn-ghost btn-sm" onclick="clearBarCart()">Tozalash</button></div>
+            <div id="bar-pos-cart" class="bar-pos-cart-list"></div>
+            <div class="checkout-row total" style="margin: 12px 0;"><span>Jami:</span><span id="bar-pos-total">0 so'm</span></div>
+            <div class="form-group">
+              <label>To'lov turi</label>
+              <input type="hidden" id="bar-pos-payment" value="cash" />
+              <div class="bar-pay-pills" id="bar-pay-pills">
+                <button type="button" class="mode-pill selected" data-pay="cash" onclick="setBarPosPayment('cash')">Naqd</button>
+                <button type="button" class="mode-pill" data-pay="card" onclick="setBarPosPayment('card')">Karta</button>
+                <button type="button" class="mode-pill" data-pay="transfer" onclick="setBarPosPayment('transfer')">Click / Payme</button>
+                <button type="button" class="mode-pill" data-pay="debt" onclick="setBarPosPayment('debt')">Qarzga</button>
+              </div>
+            </div>
+            <div id="bar-pos-debt-fields" class="hidden">
+              <div class="form-group"><label>Qarzdor ismi</label><input type="text" id="bar-pos-debtor-name" /></div>
+              <div class="form-group"><label>Telefon</label><input type="text" id="bar-pos-debtor-phone" placeholder="+99890..." /></div>
+            </div>
+            <button class="btn btn-primary btn-block" onclick="submitBarPosSale()">💳 Sotish</button>
+          </div>
+        </div>
+        <div id="bar-mobile-fab" class="bar-mobile-sticky-cart empty" onclick="openBarCartSheet()">
+          <div class="bmsc-left">
+            <span class="bmsc-icon">🛒</span>
+            <div class="bmsc-info">
+              <div class="bmsc-title" id="bmsc-title">Savat bo'sh</div>
+              <div class="bmsc-sub" id="bmsc-sub">Mahsulot tanlang</div>
+            </div>
+          </div>
+          <button type="button" class="btn btn-primary btn-sm bmsc-btn hidden" id="bmsc-open-btn">Savatni ochish →</button>
+        </div>
+      </section>
+
+      <!-- Mobile Bar Cart Bottom Sheet -->
+      <div id="bar-cart-sheet-backdrop" class="mobile-more-backdrop hidden" style="z-index:138;" onclick="closeBarCartSheet()"></div>
+      <div id="bar-cart-sheet" class="bar-cart-sheet hidden">
+        <div class="more-sheet-head">
+          <div style="display:flex;align-items:center;gap:8px;">
+            <span style="font-weight:800;font-size:15.5px;">🛒 Savat</span>
+            <button type="button" class="btn btn-ghost btn-sm" id="bar-sheet-clear-btn" onclick="clearBarCart()">Tozalash</button>
+          </div>
+          <button type="button" class="modal-close" onclick="closeBarCartSheet()">✕</button>
+        </div>
+        <div id="bar-sheet-items" class="bar-sheet-items"></div>
+        <div class="checkout-row total" style="margin:10px 0 12px;">
+          <span>Jami:</span>
+          <span id="bar-sheet-total">0 so'm</span>
+        </div>
+        <button type="button" id="bar-sheet-proceed-btn" class="btn btn-primary btn-block" onclick="showBarSheetPayments()">💳 Rasmiylashtirish</button>
+        <div id="bar-sheet-pay-step" class="hidden">
+          <div class="form-group" style="margin-bottom:10px;">
+            <label>To'lov turi</label>
+            <div class="bar-pay-pills" id="bar-sheet-pay-pills">
+              <button type="button" class="mode-pill selected" data-pay="cash" onclick="setBarPosPayment('cash')">Naqd</button>
+              <button type="button" class="mode-pill" data-pay="card" onclick="setBarPosPayment('card')">Karta</button>
+              <button type="button" class="mode-pill" data-pay="transfer" onclick="setBarPosPayment('transfer')">Click / Payme</button>
+              <button type="button" class="mode-pill" data-pay="debt" onclick="setBarPosPayment('debt')">Qarzga</button>
+            </div>
+          </div>
+          <div id="bar-sheet-debt-fields" class="hidden">
+            <div class="form-group"><label>Qarzdor ismi</label><input type="text" id="bar-sheet-debtor-name" oninput="document.getElementById('bar-pos-debtor-name').value=this.value" /></div>
+            <div class="form-group"><label>Telefon</label><input type="text" id="bar-sheet-debtor-phone" placeholder="+99890..." oninput="document.getElementById('bar-pos-debtor-phone').value=this.value" /></div>
+          </div>
+          <div style="display:flex;gap:8px;">
+            <button type="button" class="btn btn-outline" onclick="hideBarSheetPayments()">← Orqaga</button>
+            <button type="button" class="btn btn-primary" style="flex:1;" onclick="submitBarPosSale()">✓ Sotish</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tab: Reservations (Cashier) -->
+      <section id="tab-reservations" class="tab-panel">
+        <div class="panel-header">
+          <h2>Stol bronlari</h2>
+          <button class="btn btn-primary btn-sm" onclick="openReservationModal()">+ Yangi bron</button>
+        </div>
+        <div class="table-card desktop-table-card">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Stol</th>
+                <th>Mijoz ismi</th>
+                <th>Telefon</th>
+                <th>Vaqt</th>
+                <th>Davomiyligi</th>
+                <th>Oldindan to'lov</th>
+                <th>Holat</th>
+                <th>Amallar</th>
+              </tr>
+            </thead>
+            <tbody id="reservations-tbody"></tbody>
+          </table>
+        </div>
+        <div id="reservations-mobile-list" class="mobile-cards-list"></div>
+      </section>
+
+      <!-- Tab: Debtors (Cashier & Admin) -->
+      <section id="tab-debtors" class="tab-panel">
+        <div id="debtors-summary" style="font-size:13px;color:var(--muted);margin-bottom:12px;"></div>
+        <div class="panel-header debtors-toolbar">
+          <input type="text" id="debtor-search" class="search-input" placeholder="Ism yoki telefon bo'yicha qidirish..." />
+          <div class="actions-row debtors-btns-pair">
+            <button type="button" class="btn btn-outline btn-sm" onclick="exportDebtorsCsv()">Excel (CSV)</button>
+            <button class="btn btn-primary btn-sm" onclick="openModal('modal-add-debtor')">+ Qarz qo'shish</button>
+          </div>
+        </div>
+        <div class="table-card desktop-table-card">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>F.I.Sh.</th>
+                <th>Telefon</th>
+                <th>Qolgan qarz</th>
+                <th>Izoh</th>
+                <th>Holat</th>
+                <th>Amal</th>
+              </tr>
+            </thead>
+            <tbody id="debtors-tbody"></tbody>
+          </table>
+        </div>
+        <div id="debtors-mobile-list" class="mobile-cards-list"></div>
+      </section>
+
+      <!-- Tab: Archive (Cashier: current shift; Admin: full filters + Excel) -->
+      <section id="tab-archive" class="tab-panel">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px;">
+          <div class="seg-tabs">
+            <button class="seg-tab active" data-arch="sessions" onclick="setArchiveSection('sessions')">O'yinlar</button>
+            <button class="seg-tab" data-arch="bar" onclick="setArchiveSection('bar')">Bar savdolari</button>
+            <button class="seg-tab" data-arch="debts" onclick="setArchiveSection('debts')">Qarz to'lovlari</button>
+            <button class="seg-tab admin-only" data-arch="shifts" onclick="setArchiveSection('shifts')">Smenalar</button>
+            <button class="seg-tab admin-only" data-arch="stock" onclick="setArchiveSection('stock')">Ombor harakatlari</button>
+            <button class="seg-tab admin-only" data-arch="audit" onclick="setArchiveSection('audit')">Harakatlar jurnali</button>
+          </div>
+          <button class="btn btn-outline btn-sm admin-only" onclick="exportArchiveCsv()">Excel (CSV) yuklash</button>
+        </div>
+
+        <div class="table-card admin-only" style="margin-bottom:14px;padding:14px 16px;">
+          <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:14px;flex-wrap:wrap;">
+            <div class="form-group" style="margin:0;">
+              <label>Tezkor sana</label>
+              <div class="chips-row" style="height:38px;align-items:center;">
+                <button class="mode-pill" onclick="setArchivePreset('today')">Bugun</button>
+                <button class="mode-pill" onclick="setArchivePreset('yesterday')">Kecha</button>
+                <button class="mode-pill" onclick="setArchivePreset('7days')">7 kun</button>
+                <button class="mode-pill" onclick="setArchivePreset('month')">Shu oy</button>
+                <button class="mode-pill selected" onclick="setArchivePreset('all')">Barchasi</button>
+              </div>
+            </div>
+            <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;">
+              <div class="form-group" style="margin:0;min-width:140px;"><label>Dan</label><input type="date" id="arch-from" onchange="loadArchive()" /></div>
+              <div class="form-group" style="margin:0;min-width:140px;"><label>Gacha</label><input type="date" id="arch-to" onchange="loadArchive()" /></div>
+              <div class="form-group" style="margin:0;min-width:125px;"><label>Stol</label><select id="arch-table" onchange="loadArchive()"><option value="">Barchasi</option></select></div>
+              <div class="form-group" style="margin:0;min-width:130px;">
+                <label>To'lov turi</label>
+                <select id="arch-payment" onchange="loadArchive()">
+                  <option value="">Barchasi</option>
+                  <option value="cash">Naqd</option>
+                  <option value="card">Karta</option>
+                  <option value="transfer">Click / Payme</option>
+                  <option value="debt">Qarzga</option>
+                  <option value="cancelled">Bekor qilingan</option>
+                </select>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="relay-banner cashier-only" style="margin-bottom:14px;padding:12px 16px;">
+          <div>
+            <div class="relay-banner-title" style="font-size:14px;">Joriy smena arxivi</div>
+            <div class="relay-banner-sub">Bu yerda faqat hozirgi ochiq smenangizdagi yakunlangan o'yinlar, bar savdolari va qarz to'lovlari ko'rinadi.</div>
+          </div>
+        </div>
+
+        <div class="stats-row" id="archive-summary"></div>
+
+        <div class="table-card">
+          <table class="data-table">
+            <thead id="archive-thead"></thead>
+            <tbody id="archive-tbody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- Tab: Reports (Admin Only) -->
+      <section id="tab-reports" class="tab-panel">
+        <div class="stats-row" id="analytics-cards"></div>
+        <div class="charts-grid" id="reports-charts-row"></div>
+        <div class="table-card" id="anti-theft-audit-card" style="margin-top:20px;"></div>
+        <div class="panel-header" style="margin-top: 20px;">
+          <h2>Oxirgi yakunlangan o'yinlar</h2>
+        </div>
+        <div class="table-card">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Stol</th>
+                <th>Stol haqi</th>
+                <th>Bar</th>
+                <th>Jami</th>
+                <th>To'lov</th>
+              </tr>
+            </thead>
+            <tbody id="recent-sessions-tbody"></tbody>
+          </table>
+        </div>
+        <div class="panel-header" style="margin-top: 24px;">
+          <h2>Kassa smenalari tarixi</h2>
+        </div>
+        <div class="table-card">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Smena</th>
+                <th>Ochgan</th>
+                <th>Ochilgan vaqt</th>
+                <th>O'yinlar</th>
+                <th>Stol tushumi</th>
+                <th>Bar tushumi</th>
+                <th>Jami tushum</th>
+                <th>Kassa farqi</th>
+                <th>Holat</th>
+              </tr>
+            </thead>
+            <tbody id="shifts-history-tbody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- Tab: Bar & Stock (Admin Only) -->
+      <section id="tab-bar" class="tab-panel">
+        <div class="stats-row" id="warehouse-summary"></div>
+        <div class="panel-header">
+          <h2>Bar va Ombor boshqaruvi</h2>
+          <div class="actions-row">
+            <button class="btn btn-outline btn-sm" onclick="openModal('modal-add-category')">+ Kategoriya</button>
+            <button class="btn btn-primary btn-sm" onclick="openAddBarItemModal()">+ Yangi mahsulot</button>
+          </div>
+        </div>
+        <div class="chips-row" id="bar-category-pills" style="margin-bottom:14px;"></div>
+        <div class="table-card">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Kategoriya</th>
+                <th>Mahsulot</th>
+                <th>Tannarx</th>
+                <th>Sotuv narxi</th>
+                <th>Foyda</th>
+                <th>Qoldiq</th>
+                <th>Holat</th>
+                <th>Amal</th>
+              </tr>
+            </thead>
+            <tbody id="bar-items-tbody"></tbody>
+          </table>
+        </div>
+        <div class="panel-header" style="margin-top: 24px;">
+          <h2>Ombor kirim-chiqim jurnali</h2>
+        </div>
+        <div class="table-card">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Vaqt</th>
+                <th>Mahsulot</th>
+                <th>Turi</th>
+                <th>Soni</th>
+                <th>Kelish narxi</th>
+                <th>Izoh</th>
+                <th>Xodim</th>
+              </tr>
+            </thead>
+            <tbody id="stock-movements-tbody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- Tab: Relays (Admin Only) -->
+      <section id="tab-relays" class="tab-panel">
+        <div class="relay-banner" id="tuya-banner">
+          <div>
+            <div class="relay-banner-title" id="tuya-banner-title">💡 Simulyatsiya rejimi</div>
+            <div class="relay-banner-sub" id="tuya-banner-sub">Hozircha jismoniy rele ulanmagan — chiroqlar ekranda sinab ko'riladi.</div>
+          </div>
+          <div class="actions-row">
+            <button class="btn btn-primary btn-sm" onclick="runHeartbeatCheck()">🛡 Chiroqlarni tekshirish</button>
+            <button class="btn btn-outline btn-sm" onclick="openTuyaSetupModal()">⚙ Tuya &amp; Telegram</button>
+            <button class="btn btn-danger-soft btn-sm" onclick="turnOffAllLights()">⏻ Hammasini o'chirish</button>
+          </div>
+        </div>
+        <div class="table-card" id="anti-theft-alerts-box" style="margin-bottom:18px;display:none;"></div>
+
+        <div class="section-bar">
+          <h2>Stol chiroqlari</h2>
+          <div class="section-counts" id="relay-counts"></div>
+        </div>
+        <div class="tables-grid" id="relay-cards-grid"></div>
+
+        <div class="panel-header" style="margin-top: 24px;">
+          <h2>Oxirgi chiroq harakatlari</h2>
+        </div>
+        <div class="table-card">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Vaqt</th>
+                <th>Stol</th>
+                <th>Harakat</th>
+                <th>Sabab</th>
+                <th>Holat</th>
+              </tr>
+            </thead>
+            <tbody id="relay-logs-tbody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- Tab: Users / Staff (Admin Only) -->
+      <section id="tab-users" class="tab-panel">
+        <div class="panel-header">
+          <h2>Xodimlar va Rollar (Admin / Kassir)</h2>
+          <button class="btn btn-primary btn-sm" onclick="openModal('modal-add-user')">+ Yangi xodim</button>
+        </div>
+        <div class="table-card">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Login</th>
+                <th>F.I.Sh.</th>
+                <th>Roli</th>
+                <th>PIN kod</th>
+                <th>Holat</th>
+                <th>Amallar</th>
+              </tr>
+            </thead>
+            <tbody id="users-tbody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- Tab: VIP Customers (Admin Only) -->
+      <section id="tab-vip" class="tab-panel">
+        <div class="panel-header">
+          <h2>VIP Mijozlar va Chegirmalar</h2>
+          <button class="btn btn-primary btn-sm" onclick="openAddVipModal()">+ Yangi VIP mijoz</button>
+        </div>
+        <div class="table-card">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Ism</th>
+                <th>Telefon</th>
+                <th>Chegirma</th>
+                <th>Karta</th>
+                <th>Tashriflar</th>
+                <th>Jami sarf</th>
+                <th>Holat</th>
+                <th>Amallar</th>
+              </tr>
+            </thead>
+            <tbody id="vip-tbody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- Tab: Clubs (SuperAdmin Only) -->
+      <section id="tab-clubs" class="tab-panel">
+        <div class="stats-row" id="clubs-summary"></div>
+        <div class="table-card" style="margin-bottom:14px;padding:12px 16px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;">
+            <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;flex:1;">
+              <input type="text" id="club-search-input" placeholder="🔍 Klub nomi, 5-xonali ID yoki telefon..." oninput="renderClubsTable()" style="max-width:300px;background:var(--surface-2);border:1px solid var(--border);color:var(--text);padding:8px 12px;border-radius:8px;font-size:13px;width:100%;" />
+              <select id="club-status-filter" onchange="renderClubsTable()" style="background:var(--surface-2);border:1px solid var(--border);color:var(--text);padding:8px 12px;border-radius:8px;font-size:13px;">
+                <option value="all">Barcha klublar</option>
+                <option value="active">Faol klublar</option>
+                <option value="problem">Blok / Muddati tugagan</option>
+              </select>
+            </div>
+            <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+              <button type="button" class="btn btn-outline btn-sm" onclick="openBackupConfigModal()">🤖 Auto-Backup</button>
+              <button type="button" class="btn btn-outline btn-sm" onclick="downloadDbBackup()">💾 Zaxira nusxa</button>
+              <button class="btn btn-primary btn-sm" onclick="openAddClubModal()">+ Yangi klub ochish</button>
+            </div>
+          </div>
+        </div>
+        <div id="clubs-grid" class="clubs-grid"></div>
+      </section>
+
+      <!-- Tab: SaaS Plans (SuperAdmin Only) -->
+      <section id="tab-saas-plans" class="tab-panel">
+        <div class="table-card" style="margin-bottom:16px;">
+          <div class="panel-header" style="margin-bottom:0;">
+            <div>
+              <h3>💎 SaaS Obuna Tariflari</h3>
+              <div style="font-size:12px;color:var(--muted);margin-top:2px;">Biliardxonalar uchun oylik obuna paketlari, stol/xodim limitlari va funksiyalar</div>
+            </div>
+            <button class="btn btn-primary btn-sm" onclick="openSaasPlanModal()">+ Yangi tarif</button>
+          </div>
+        </div>
+        <div id="saas-plans-grid" class="clubs-grid"></div>
+      </section>
+
+      <!-- Tab: Public Leads from samr.uz (SuperAdmin Only) -->
+      <section id="tab-saas-leads" class="tab-panel">
+        <div class="stats-row" id="saas-leads-summary"></div>
+        <div class="table-card" style="margin-bottom:14px;padding:12px 16px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;">
+            <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;flex:1;">
+              <input type="text" id="leads-search-input" placeholder="🔍 Ism yoki telefon..." oninput="renderSaasLeads()" style="max-width:260px;background:var(--surface-2);border:1px solid var(--border);color:var(--text);padding:8px 12px;border-radius:8px;font-size:13px;width:100%;" />
+              <select id="leads-status-filter" onchange="renderSaasLeads()" style="background:var(--surface-2);border:1px solid var(--border);color:var(--text);padding:8px 12px;border-radius:8px;font-size:13px;">
+                <option value="all">Barchasi</option>
+                <option value="new">Yangi</option>
+                <option value="contacted">Bog'lanildi</option>
+                <option value="connected">Ulandi</option>
+              </select>
+            </div>
+            <button class="btn btn-outline btn-sm" onclick="loadSaasLeads()">↻ Yangilash</button>
+          </div>
+        </div>
+        <div class="table-card">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Vaqt</th>
+                <th>Yo'nalish</th>
+                <th>Ism</th>
+                <th>Telefon</th>
+                <th>Stollar</th>
+                <th>Holat</th>
+                <th>Amallar</th>
+              </tr>
+            </thead>
+            <tbody id="saas-leads-tbody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- Tab: Club Subscription & Billing (Admin Only) -->
+      <section id="tab-my-billing" class="tab-panel">
+        <div class="stats-row" id="my-billing-summary"></div>
+        <div class="receipt-settings-layout">
+          <div class="table-card">
+            <div class="panel-header">
+              <div>
+                <h3>💳 Obunani avtomatik uzaytirish</h3>
+                <div style="font-size:12px;color:var(--muted);margin-top:2px;">Muddatni tanlang va Click, Payme yoki karta orqali to'lang</div>
+              </div>
+            </div>
+            <form id="create-invoice-form">
+              <div class="form-group">
+                <label>Obuna muddati</label>
+                <select id="inv-months" onchange="updateMyInvoicePreview()">
+                  <option value="1">1 oy (30 kun)</option>
+                  <option value="3">3 oy (90 kun)</option>
+                  <option value="6">6 oy (180 kun)</option>
+                  <option value="12">1 yil (360 kun)</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label>To'lov usuli</label>
+                <select id="inv-provider">
+                  <option value="tezcheck">Tezcheck (Click / Payme / Uzum / Karta)</option>
+                  <option value="click">Click</option>
+                  <option value="payme">Payme</option>
+                  <option value="card_transfer">Karta raqamga o'tkazma</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label>Izoh (ixtiyoriy, masalan chek raqami)</label>
+                <input type="text" id="inv-note" placeholder="To'lov izohi..." />
+              </div>
+              <div id="inv-amount-preview" style="font-size:14px;font-weight:700;color:var(--primary-bright);background:rgba(34,197,94,0.08);border:1px solid rgba(34,197,94,0.2);border-radius:10px;padding:10px 14px;margin-bottom:14px;"></div>
+              <button type="submit" class="btn btn-primary btn-block">To'lov hisobini yaratish</button>
+              <div style="text-align:center;margin-top:10px;font-size:11.5px;color:var(--muted);">
+                To‘lov qilish orqali <a href="#" onclick="openModal('modal-oferta');return false;" style="color:var(--primary-bright);text-decoration:underline;">Ommaviy oferta shartlari</a>ga rozilik bildirasiz.
+              </div>
+            </form>
+            <div id="inv-result-box" class="hidden" style="margin-top:14px;padding:12px 14px;background:var(--surface-2);border:1px solid var(--border);border-radius:12px;font-size:13px;"></div>
+          </div>
+
+          <div class="table-card">
+            <div class="panel-header"><h3>To'lovlar tarixi</h3></div>
+            <table class="data-table">
+              <thead><tr><th>Hisob</th><th>Summa</th><th>Usul</th><th>Holat</th></tr></thead>
+              <tbody id="my-billing-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- Tab: SaaS Billing (SuperAdmin Only) -->
+      <section id="tab-saas-billing" class="tab-panel">
+        <div class="stats-row" id="saas-billing-summary"></div>
+        <div class="table-card" style="margin-bottom:14px;padding:12px 16px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;">
+            <div>
+              <h3 style="margin:0;">💳 SaaS Obuna To'lovlari</h3>
+              <div style="font-size:12px;color:var(--muted);margin-top:2px;">Click / Payme webhook avtomatik tasdiqlaydi; karta o'tkazmalarini bu yerdan tasdiqlang</div>
+            </div>
+            <button class="btn btn-outline btn-sm" onclick="openBillingConfigModal()">⚙ Click / Payme / Karta sozlamalari</button>
+          </div>
+        </div>
+        <div class="table-card">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Hisob</th>
+                <th>Klub</th>
+                <th>Summa</th>
+                <th>Muddat</th>
+                <th>Usul</th>
+                <th>Holat</th>
+                <th>Sana</th>
+                <th>Amal</th>
+              </tr>
+            </thead>
+            <tbody id="saas-billing-tbody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- Tab: Settings (Admin Only) -->
+      <section id="tab-settings" class="tab-panel">
+        <div class="table-card" style="margin-bottom:18px;">
+          <div class="panel-header">
+            <div>
+              <h3>Tariflar (Kunduzgi / Tungi)</h3>
+              <div style="font-size:12px;color:var(--muted);margin-top:2px;">Stollar uchun soatbay narxlar va kun/tun vaqt chegaralari</div>
+            </div>
+            <button class="btn btn-primary btn-sm" onclick="openModal('modal-add-tariff')">+ Yangi tarif</button>
+          </div>
+          <div id="tariffs-grid" class="tariff-cards-grid"></div>
+        </div>
+
+        <div class="table-card">
+          <div class="panel-header">
+            <div>
+              <h3>Stollar va Rele manzillari</h3>
+              <div style="font-size:12px;color:var(--muted);margin-top:2px;">Har bir stolning turi, biriktirilgan tarifi va chiroq boshqaruvi</div>
+            </div>
+            <button class="btn btn-primary btn-sm" onclick="openAddTableModal()">+ Yangi stol</button>
+          </div>
+          <div id="settings-tables-grid" class="settings-tables-grid"></div>
+        </div>
+      </section>
+
+      <!-- Tab: Receipt & Printer Settings (Admin Only) -->
+      <section id="tab-receipt-settings" class="tab-panel">
+        <div class="receipt-settings-layout">
+          <div class="table-card">
+            <div class="panel-header">
+              <div>
+                <h3>🖨 Chek va Printer qurilmasi sozlamalari</h3>
+                <div style="font-size:12px;color:var(--muted);margin-top:2px;">Termal printer kengligi, avtomatik chop etish va chek matnlari</div>
+              </div>
+              <button type="button" class="btn btn-outline btn-sm" onclick="testPrintReceipt()">🖨 Sinov cheki</button>
+            </div>
+            <form id="receipt-config-form" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;">
+              <div class="form-group" style="margin:0;">
+                <label>Qog'oz kengligi</label>
+                <select id="rcpt-width" onchange="renderReceiptPreview()">
+                  <option value="80mm">80mm (Katta termal printer)</option>
+                  <option value="58mm">58mm (Kichik termal printer)</option>
+                </select>
+              </div>
+              <div class="form-group" style="margin:0;">
+                <label>Yopilganda chek oynasi</label>
+                <select id="rcpt-auto-open">
+                  <option value="true">Avtomatik ochilsin</option>
+                  <option value="false">Ochilmasin (faqat Arxivda)</option>
+                </select>
+              </div>
+              <div class="form-group" style="margin:0;">
+                <label>Avtomatik printerga yuborish</label>
+                <select id="rcpt-auto-print">
+                  <option value="false">Yo'q (oldin ekranda ko'rsat)</option>
+                  <option value="true">Ha (darhol chop etish)</option>
+                </select>
+              </div>
+              <div class="form-group" style="margin:0;">
+                <label>Printer nomi (izoh)</label>
+                <input type="text" id="rcpt-printer-name" placeholder="Masalan: Xprinter XP-80" oninput="renderReceiptPreview()" />
+              </div>
+              <div class="form-group" style="margin:0;">
+                <label>Chek tepasi (Manzil / Tel)</label>
+                <input type="text" id="rcpt-header" placeholder="Masalan: Toshkent · +998 90 123 45 67" oninput="renderReceiptPreview()" />
+              </div>
+              <div class="form-group" style="margin:0;">
+                <label>Chek pasti (Tilak / Wi-Fi)</label>
+                <input type="text" id="rcpt-footer" placeholder="Tashrifingiz uchun rahmat!" oninput="renderReceiptPreview()" />
+              </div>
+              <div style="grid-column:1 / -1;display:flex;justify-content:flex-end;margin-top:4px;">
+                <button type="submit" class="btn btn-primary">Sozlamalarni saqlash</button>
+              </div>
+            </form>
+          </div>
+
+          <div class="table-card">
+            <div class="panel-header">
+              <h3>Jonli Chek Ko'rinishi</h3>
+              <span class="badge badge-occupied" id="rcpt-preview-badge">80mm</span>
+            </div>
+            <div style="display:flex;justify-content:center;padding:8px 0;">
+              <div id="receipt-live-preview" class="receipt-paper" style="width:100%;max-width:300px;"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Mobile Bottom Navigation Bar -->
+    <nav id="mobile-bottom-nav" class="mobile-bottom-nav">
+      <!-- Cashier & Admin primary tabs -->
+      <button type="button" class="mbn-item club-only active" data-tab="tables" onclick="mobileNavGo('tables')">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="8" cy="12" r="1.2"/><circle cx="16" cy="12" r="1.2"/></svg>
+        <span id="mbn-tables-lbl">Stollar</span>
+      </button>
+      <button type="button" class="mbn-item cashier-only" data-tab="bar-pos" onclick="mobileNavGo('bar-pos')">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 22h8M12 11v11M3 3h18l-2 8H5L3 3z"/></svg>
+        <span>Bar</span>
+      </button>
+      <button type="button" class="mbn-item cashier-only" data-tab="reservations" onclick="mobileNavGo('reservations')">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+        <span>Bronlar</span>
+      </button>
+      <button type="button" class="mbn-item admin-only" data-tab="reports" onclick="mobileNavGo('reports')">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 20V10M12 20V4M6 20v-6"/></svg>
+        <span>Hisobotlar</span>
+      </button>
+      <button type="button" class="mbn-item club-only" data-tab="debtors" onclick="mobileNavGo('debtors')">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h5"/></svg>
+        <span>Qarzdorlar</span>
+      </button>
+
+      <!-- SuperAdmin tabs -->
+      <button type="button" class="mbn-item superadmin-only" data-tab="clubs" onclick="mobileNavGo('clubs')">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 21h18M5 21V7l8-4v18M19 21V11l-6-4"/></svg>
+        <span>Klublar (SaaS)</span>
+      </button>
+      <button type="button" class="mbn-item superadmin-only" data-tab="saas-plans" onclick="mobileNavGo('saas-plans')">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+        <span>SaaS Tariflar</span>
+      </button>
+      <button type="button" class="mbn-item superadmin-only" data-tab="saas-billing" onclick="mobileNavGo('saas-billing')">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="1" y="4" width="22" height="16" rx="2"/><line x1="1" y1="10" x2="23" y2="10"/></svg>
+        <span>To'lovlar (SaaS)</span>
+      </button>
+
+      <!-- Boshqa (More) -->
+      <button type="button" class="mbn-item" id="mbn-more-btn" onclick="openMobileMore()">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/><circle cx="5" cy="12" r="1.5"/></svg>
+        <span>Boshqa</span>
+      </button>
+    </nav>
+
+    <!-- Mobile "Boshqa" Bottom Sheet -->
+    <div id="mobile-more-backdrop" class="mobile-more-backdrop hidden" onclick="closeMobileMore()"></div>
+    <div id="mobile-more-sheet" class="mobile-more-sheet hidden">
+      <div class="more-sheet-head">
+        <span style="font-weight:700;font-size:15px;">Boshqa</span>
+        <button type="button" class="modal-close" onclick="closeMobileMore()">✕</button>
+      </div>
+      <div class="more-sheet-list">
+        <button type="button" class="more-sheet-item cashier-only" onclick="closeMobileMore();openShiftModal();">
+          <span>🕒 Kassa smenasi</span>
+          <span class="more-arrow">›</span>
+        </button>
+        <button type="button" class="more-sheet-item club-only" onclick="mobileNavGo('archive')">
+          <span>🗂 Arxiv</span>
+          <span class="more-arrow">›</span>
+        </button>
+        <button type="button" class="more-sheet-item admin-only" onclick="mobileNavGo('bar')">
+          <span>📦 Bar &amp; Ombor</span>
+          <span class="more-arrow">›</span>
+        </button>
+        <button type="button" class="more-sheet-item admin-only" onclick="mobileNavGo('relays')">
+          <span>💡 Chiroq &amp; Rele</span>
+          <span class="more-arrow">›</span>
+        </button>
+        <button type="button" class="more-sheet-item admin-only" onclick="mobileNavGo('users')">
+          <span>👥 Xodimlar</span>
+          <span class="more-arrow">›</span>
+        </button>
+        <button type="button" class="more-sheet-item admin-only" onclick="mobileNavGo('settings')">
+          <span>⚙ Tariflar &amp; Stollar</span>
+          <span class="more-arrow">›</span>
+        </button>
+        <button type="button" class="more-sheet-item admin-only" onclick="mobileNavGo('receipt-settings')">
+          <span>🖨 Chek &amp; Printer</span>
+          <span class="more-arrow">›</span>
+        </button>
+        <button type="button" class="more-sheet-item admin-only" onclick="mobileNavGo('my-billing')">
+          <span>💳 Obuna &amp; To'lov</span>
+          <span class="more-arrow">›</span>
+        </button>
+
+        <div class="more-sheet-lang">
+          <span style="font-size:13px;font-weight:600;color:var(--muted);">🌐 Tilni tanlash</span>
+          <div class="lang-switcher" data-no-i18n>
+            <button type="button" class="lang-btn active" data-lang="uz" onclick="setLang('uz')">O'Z</button>
+            <button type="button" class="lang-btn" data-lang="ru" onclick="setLang('ru')">РУ</button>
+          </div>
+        </div>
+
+        <div style="display:flex;gap:8px;margin-top:8px;">
+          <button type="button" id="mb-change-pwd" class="btn btn-outline btn-sm" style="flex:1;" onclick="closeMobileMore();openModal('modal-change-password');">🔑 Parol</button>
+          <button type="button" id="mb-logout-btn" class="btn btn-ghost btn-sm" style="flex:1;" onclick="closeMobileMore();logout();">🚪 Chiqish</button>
+        </div>
+        <button type="button" id="mb-return-super" class="btn btn-primary btn-sm hidden" style="width:100%;margin-top:6px;" onclick="closeMobileMore();returnToSuperAdmin();">⬅ SuperAdmin ga qaytish</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modals -->
+  <div id="modal-backdrop" class="modal-backdrop hidden"></div>
+
+  <!-- Start Session Modal (Cashier) -->
+  <div id="modal-start-session" class="modal hidden">
+    <div class="modal-header">
+      <h3 id="start-session-title">O'yinni boshlash</h3>
+      <button class="modal-close" onclick="closeAllModals()">✕</button>
+    </div>
+    <form id="start-session-form">
+      <input type="hidden" id="start-table-id" />
+      <div class="form-group">
+        <label>Rejim</label>
+        <select id="start-mode" onchange="toggleTargetMinutes()">
+          <option value="open">Ochiq vaqt (cheklanmagan)</option>
+          <option value="fixed_minutes">Belgilangan vaqt (daqiqa)</option>
+        </select>
+      </div>
+      <div class="form-group hidden" id="target-minutes-group">
+        <label>Daqiqa</label>
+        <input type="number" id="start-target-minutes" value="60" min="15" step="15" />
+      </div>
+      <div class="form-group">
+        <label>Izoh (ixtiyoriy)</label>
+        <input type="text" id="start-notes" placeholder="Masalan: 2 kishi" />
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-ghost" onclick="closeAllModals()">Bekor qilish</button>
+        <button type="submit" class="btn btn-primary">Boshlash &amp; Chiroqni yoqish</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- Bar Order Modal (Cashier) -->
+  <div id="modal-bar-order" class="modal hidden">
+    <div class="modal-header">
+      <h3 id="bar-order-title">Stolga bar buyurtmasi</h3>
+      <button class="modal-close" onclick="closeAllModals()">✕</button>
+    </div>
+    <input type="hidden" id="bar-order-table-id" />
+    <div class="bar-order-layout">
+      <div>
+        <div class="panel-header" id="table-bar-header" style="margin-bottom:8px;"><h4>Kategoriyalar</h4></div>
+        <input type="text" id="table-bar-search" class="search-input" style="width:100%;margin-bottom:10px;" placeholder="Mahsulot qidirish..." oninput="renderTableBarPicker(document.getElementById('bar-order-table-id').value)" />
+        <div class="pos-grid" id="bar-picker-list" style="max-height:340px;"></div>
+      </div>
+      <div class="bar-current-orders">
+        <h4>Joriy buyurtmalar</h4>
+        <div id="current-table-bar-orders"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Partiyalar / Yutqazganlar hisobi Modal (Cashier) -->
+  <div id="modal-table-losses" class="modal hidden" style="max-width:520px;">
+    <div class="modal-header">
+      <h3 id="losses-modal-title">🎱 Partiyalar (Yutqazgan to‘laydi)</h3>
+      <button class="modal-close" onclick="closeAllModals()">✕</button>
+    </div>
+    <input type="hidden" id="losses-table-id" />
+    <form id="add-loss-form" style="display:flex;gap:8px;margin-bottom:14px;">
+      <input type="text" id="loss-player-input" placeholder="O‘yinchi ismi (masalan: Javlon)" required style="flex:1;background:var(--surface-2);border:1px solid var(--border);color:var(--text);padding:9px 12px;border-radius:10px;font-size:13.5px;" />
+      <button type="submit" class="btn btn-primary btn-sm">+1 Yutqazdi</button>
+    </form>
+    <div id="losses-quick-players" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px;"></div>
+    <div id="losses-split-box" class="checkout-box" style="margin-bottom:14px;"></div>
+    <div style="font-size:12px;font-weight:700;color:var(--muted);margin-bottom:6px;">Yutqazishlar ketma-ketligi:</div>
+    <div id="losses-history-list" style="max-height:180px;overflow-y:auto;"></div>
+  </div>
+
+  <!-- Stop / Checkout Modal (Cashier) -->
+  <div id="modal-checkout" class="modal hidden">
+    <div class="modal-header">
+      <h3 id="checkout-title">Hisob-kitob va Chek</h3>
+      <button class="modal-close" onclick="closeAllModals()">✕</button>
+    </div>
+    <form id="checkout-form">
+      <input type="hidden" id="checkout-table-id" />
+      <div id="checkout-summary" class="checkout-box"></div>
+      <div class="form-group">
+        <label id="checkout-vip-lbl">VIP mijoz / Chegirma (ixtiyoriy)</label>
+        <select id="checkout-vip-select" onchange="updateCheckoutVipPreview()">
+          <option value="">Oddiy mijoz (chegirmasiz)</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>To'lov turi</label>
+        <select id="checkout-payment-method" onchange="toggleDebtFields()">
+          <option value="cash">Naqd pul</option>
+          <option value="card">Plastik karta (Terminal)</option>
+          <option value="transfer">Click / Payme o'tkazma</option>
+          <option value="debt">Qarzga yozish</option>
+        </select>
+      </div>
+      <div id="checkout-debt-fields" class="hidden">
+        <div class="form-group"><label>Qarzdor ismi</label><input type="text" id="checkout-debtor-name" placeholder="Masalan: Jasur" /></div>
+        <div class="form-group"><label>Telefon raqami</label><input type="text" id="checkout-debtor-phone" placeholder="+99890..." /></div>
+      </div>
+      <div class="modal-actions" style="justify-content:space-between;">
+        <button type="button" class="btn btn-danger-soft" onclick="cancelActiveSession()">O'yinni bekor qilish</button>
+        <div style="display:flex;gap:8px;">
+          <button type="button" class="btn btn-ghost" onclick="closeAllModals()">Orqaga</button>
+          <button type="submit" class="btn btn-danger">Yakunlash</button>
+        </div>
+      </div>
+    </form>
+  </div>
+
+  <!-- Transfer Table Modal (Cashier) -->
+  <div id="modal-transfer" class="modal hidden">
+    <div class="modal-header">
+      <h3>Boshqa stolga ko'chirish</h3>
+      <button class="modal-close" onclick="closeAllModals()">✕</button>
+    </div>
+    <form id="transfer-form">
+      <input type="hidden" id="transfer-src-id" />
+      <div class="form-group">
+        <label>Bo'sh stolni tanlang</label>
+        <select id="transfer-dst-id" required></select>
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-ghost" onclick="closeAllModals()">Bekor qilish</button>
+        <button type="submit" class="btn btn-primary">Ko'chirish</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- Shift Modal (Cashier) -->
+  <div id="modal-shift" class="modal hidden">
+    <div class="modal-header">
+      <h3>Kassa smenasi</h3>
+      <button class="modal-close" onclick="closeAllModals()">✕</button>
+    </div>
+    <div id="shift-modal-body"></div>
+  </div>
+
+  <!-- Add Reservation Modal (Cashier) -->
+  <div id="modal-add-reservation" class="modal hidden">
+    <div class="modal-header">
+      <h3>Yangi bron yaratish</h3>
+      <button class="modal-close" onclick="closeAllModals()">✕</button>
+    </div>
+    <form id="add-reservation-form">
+      <div class="form-group"><label>Stol</label><select id="res-table-id" required></select></div>
+      <div class="form-group"><label>Mijoz ismi</label><input type="text" id="res-name" required /></div>
+      <div class="form-group"><label>Telefon</label><input type="text" id="res-phone" required /></div>
+      <div class="form-group"><label>Sana va vaqt</label><input type="datetime-local" id="res-time" required /></div>
+      <div class="form-group"><label>Davomiyligi (daqiqa)</label><input type="number" id="res-duration" value="60" min="30" step="30" /></div>
+      <div class="form-group"><label>Oldindan to'lov (so'm)</label><input type="number" id="res-prepay" value="0" min="0" step="5000" /></div>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-ghost" onclick="closeAllModals()">Bekor qilish</button>
+        <button type="submit" class="btn btn-primary">Bron qilish</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- Add User Modal (Admin) -->
+  <div id="modal-vip" class="modal hidden">
+    <div class="modal-header">
+      <h3 id="vip-modal-title">Yangi VIP mijoz</h3>
+      <button class="modal-close" onclick="closeAllModals()">✕</button>
+    </div>
+    <form id="vip-form">
+      <input type="hidden" id="vip-edit-id" />
+      <div class="form-group"><label>Mijoz ismi</label><input type="text" id="vip-name" required placeholder="Masalan: Jasur Alimov" /></div>
+      <div class="form-group"><label>Telefon raqami</label><input type="text" id="vip-phone" required placeholder="+998901234567" /></div>
+      <div class="form-group"><label>Stol haqidan chegirma (%)</label><input type="number" id="vip-discount" min="1" max="50" value="10" required /></div>
+      <div class="form-group"><label>Karta kodi (ixtiyoriy)</label><input type="text" id="vip-card-code" placeholder="VIP-001" /></div>
+      <div class="form-group"><label>Izoh (ixtiyoriy)</label><input type="text" id="vip-notes" placeholder="Doimiy mijoz" /></div>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-ghost" onclick="closeAllModals()">Bekor qilish</button>
+        <button type="submit" class="btn btn-primary">Saqlash</button>
+      </div>
+    </form>
+  </div>
+
+  <div id="modal-add-user" class="modal hidden">
+    <div class="modal-header">
+      <h3>Yangi xodim qo'shish</h3>
+      <button class="modal-close" onclick="closeAllModals()">✕</button>
+    </div>
+    <form id="add-user-form">
+      <div class="form-group"><label>F.I.Sh.</label><input type="text" id="usr-fullname" required /></div>
+      <div class="form-group"><label>Login</label><input type="text" id="usr-username" required /></div>
+      <div class="form-group"><label>Parol</label><input type="password" id="usr-password" required minlength="4" /></div>
+      <div class="form-group">
+        <label>Roli</label>
+        <select id="usr-role" onchange="toggleRolePinVisibility('usr-role', 'add-usr-pin-group', 'add-usr-pin-note')">
+          <option value="cashier">Kassir</option>
+          <option value="admin">Administrator</option>
+        </select>
+      </div>
+      <div class="form-group" id="add-usr-pin-group"><label>4–6 xonali PIN kod (ixtiyoriy)</label><input type="text" id="usr-pin" maxlength="6" inputmode="numeric" placeholder="Masalan: 3333" /></div>
+      <div id="add-usr-pin-note" class="hidden" style="font-size:12px;color:var(--muted);margin-bottom:12px;padding:8px 10px;background:var(--surface-2);border-radius:8px;">🔒 Administrator xavfsizlik uchun faqat Login va Parol orqali kiradi.</div>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-ghost" onclick="closeAllModals()">Bekor qilish</button>
+        <button type="submit" class="btn btn-primary">Saqlash</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- Add Bar Category Modal (Admin) -->
+  <div id="modal-add-category" class="modal hidden">
+    <div class="modal-header">
+      <h3>Yangi bar kategoriyasi</h3>
+      <button class="modal-close" onclick="closeAllModals()">✕</button>
+    </div>
+    <form id="add-category-form">
+      <div class="form-group"><label>Kategoriya nomi</label><input type="text" id="cat-name" required /></div>
+      <div class="form-group">
+        <label>Kategoriya rasmi havolasi (URL, ixtiyoriy)</label>
+        <input type="url" id="cat-image-url" placeholder="https://..." />
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-ghost" onclick="closeAllModals()">Bekor qilish</button>
+        <button type="submit" class="btn btn-primary">Saqlash</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- Edit Bar Category Modal (Admin) -->
+  <div id="modal-edit-category" class="modal hidden">
+    <div class="modal-header">
+      <h3>Kategoriyani tahrirlash</h3>
+      <button class="modal-close" onclick="closeAllModals()">✕</button>
+    </div>
+    <form id="edit-category-form">
+      <input type="hidden" id="edit-cat-id" />
+      <div class="form-group"><label>Kategoriya nomi</label><input type="text" id="edit-cat-name" required /></div>
+      <div class="form-group">
+        <label>Kategoriya rasmi havolasi (URL)</label>
+        <input type="url" id="edit-cat-image-url" placeholder="https://..." />
+      </div>
+      <div class="modal-actions" style="justify-content:space-between;">
+        <button type="button" class="btn btn-danger-soft" onclick="deleteCurrentCategory()">O'chirish</button>
+        <div style="display:flex;gap:10px;">
+          <button type="button" class="btn btn-ghost" onclick="closeAllModals()">Bekor qilish</button>
+          <button type="submit" class="btn btn-primary">Saqlash</button>
+        </div>
+      </div>
+    </form>
+  </div>
+
+  <!-- Add Bar Item Modal (Admin) -->
+  <div id="modal-add-bar-item" class="modal hidden">
+    <div class="modal-header">
+      <h3>Yangi bar mahsuloti</h3>
+      <button class="modal-close" onclick="closeAllModals()">✕</button>
+    </div>
+    <form id="add-bar-item-form">
+      <div class="form-group"><label>Kategoriya</label><select id="item-cat-id" required></select></div>
+      <div class="form-group"><label>Mahsulot nomi</label><input type="text" id="item-name" placeholder="Masalan: Coca-Cola 0.5L" required /></div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+        <div class="form-group"><label>Guruh nomi (ixtiyoriy)</label><input type="text" id="item-group" placeholder="Masalan: Coca-Cola" /></div>
+        <div class="form-group"><label>Variant (ixtiyoriy)</label><input type="text" id="item-variant" placeholder="Masalan: 0.5L" /></div>
+      </div>
+      <div class="form-group">
+        <label>Mahsulot rasmi havolasi (URL, ixtiyoriy)</label>
+        <input type="url" id="item-image-url" placeholder="https://..." />
+      </div>
+      <div class="form-group"><label>Kelish narxi / Tannarx (so'm)</label><input type="number" id="item-cost" value="0" min="0" step="500" /></div>
+      <div class="form-group"><label>Sotuv narxi (so'm)</label><input type="number" id="item-price" required min="500" step="500" /></div>
+      <div class="form-group"><label>Ombordagi soni</label><input type="number" id="item-stock" value="50" min="0" /></div>
+      <div class="form-group"><label>Minimal qoldiq (ogohlantirish)</label><input type="number" id="item-min-stock" value="10" min="0" /></div>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-ghost" onclick="closeAllModals()">Bekor qilish</button>
+        <button type="submit" class="btn btn-primary">Saqlash</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- Add Tariff Modal (Admin) -->
+  <div id="modal-add-tariff" class="modal hidden">
+    <div class="modal-header">
+      <h3>Yangi tarif</h3>
+      <button class="modal-close" onclick="closeAllModals()">✕</button>
+    </div>
+    <form id="add-tariff-form">
+      <div class="form-group"><label>Tarif nomi</label><input type="text" id="tariff-name" required /></div>
+      <div class="form-group"><label>Kunduzgi narx (soatiga so'm)</label><input type="number" id="tariff-day" value="50000" required /></div>
+      <div class="form-group"><label>Tungi narx (soatiga so'm)</label><input type="number" id="tariff-night" value="70000" required /></div>
+      <div class="form-group"><label>Dam olish kuni / Juma-Yakshanba narxi (ixtiyoriy)</label><input type="number" id="tariff-weekend" placeholder="Masalan: 80000" /></div>
+      <div class="form-group"><label>Kunduzgi boshlanish soati (0-23)</label><input type="number" id="tariff-day-h" value="8" min="0" max="23" /></div>
+      <div class="form-group"><label>Tungi boshlanish soati (0-23)</label><input type="number" id="tariff-night-h" value="18" min="0" max="23" /></div>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-ghost" onclick="closeAllModals()">Bekor qilish</button>
+        <button type="submit" class="btn btn-primary">Saqlash</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- Add Table Modal (Admin) -->
+  <div id="modal-add-table" class="modal hidden">
+    <div class="modal-header">
+      <h3>Yangi stol qo'shish</h3>
+      <button class="modal-close" onclick="closeAllModals()">✕</button>
+    </div>
+    <form id="add-table-form">
+      <div class="form-group"><label>Stol nomi</label><input type="text" id="tbl-name" placeholder="Stol #7" required /></div>
+      <div class="form-group">
+        <label>Turi</label>
+        <select id="tbl-type">
+          <option value="russian">Rus biliardi</option>
+          <option value="pool">Amerikanka (Pool)</option>
+          <option value="snooker">Snuker</option>
+          <option value="vip">VIP Kabina</option>
+        </select>
+      </div>
+      <div class="form-group"><label>Tarif</label><select id="tbl-tariff-id" required></select></div>
+      <div class="form-group"><label>Tuya Device ID (ixtiyoriy)</label><input type="text" id="tbl-tuya-id" placeholder="Masalan: bf8a92c1e..." /></div>
+      <div class="form-group"><label>Rele HTTP URL (ixtiyoriy)</label><input type="text" id="tbl-relay-url" placeholder="http://192.168.1.50/relay" /></div>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-ghost" onclick="closeAllModals()">Bekor qilish</button>
+        <button type="submit" class="btn btn-primary">Saqlash</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- Add Debtor Modal -->
+  <div id="modal-add-debtor" class="modal hidden">
+    <div class="modal-header">
+      <h3>Yangi qarz yozish</h3>
+      <button class="modal-close" onclick="closeAllModals()">✕</button>
+    </div>
+    <form id="add-debtor-form">
+      <div class="form-group"><label>F.I.Sh.</label><input type="text" id="debtor-name" required /></div>
+      <div class="form-group"><label>Telefon</label><input type="text" id="debtor-phone" placeholder="+99890..." required /></div>
+      <div class="form-group"><label>Qarz summasi (so'm)</label><input type="number" id="debtor-amount" required min="1000" step="1000" /></div>
+      <div class="form-group"><label>Izoh</label><input type="text" id="debtor-notes" placeholder="Masalan: Stol #2" /></div>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-ghost" onclick="closeAllModals()">Bekor qilish</button>
+        <button type="submit" class="btn btn-primary">Saqlash</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- Pay Debt Modal -->
+  <div id="modal-pay-debt" class="modal hidden">
+    <div class="modal-header">
+      <h3 id="pay-debt-title">Qarzni to'lash</h3>
+      <button class="modal-close" onclick="closeAllModals()">✕</button>
+    </div>
+    <form id="pay-debt-form">
+      <input type="hidden" id="pay-debtor-id" />
+      <div class="form-group"><label>To'lov summasi (so'm)</label><input type="number" id="pay-debt-amount" required min="1000" step="1000" /></div>
+      <div class="form-group">
+        <label>To'lov turi</label>
+        <select id="pay-debt-method">
+          <option value="cash">Naqd pul</option>
+          <option value="card">Plastik karta</option>
+          <option value="transfer">Click / Payme</option>
+        </select>
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-ghost" onclick="closeAllModals()">Bekor qilish</button>
+        <button type="submit" class="btn btn-primary">To'lovni qabul qilish</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- Edit User Modal (Admin) -->
+  <div id="modal-edit-user" class="modal hidden">
+    <div class="modal-header">
+      <h3>Xodimni tahrirlash</h3>
+      <button class="modal-close" onclick="closeAllModals()">✕</button>
+    </div>
+    <form id="edit-user-form">
+      <input type="hidden" id="edit-usr-id" />
+      <div class="form-group"><label>Login</label><input type="text" id="edit-usr-username" required /></div>
+      <div class="form-group"><label>F.I.Sh.</label><input type="text" id="edit-usr-fullname" required /></div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+        <div class="form-group">
+          <label>Roli</label>
+          <select id="edit-usr-role" onchange="toggleRolePinVisibility('edit-usr-role', 'edit-usr-pin-group', 'edit-usr-pin-note')">
+            <option value="cashier">Kassir</option>
+            <option value="admin">Administrator</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Holati</label>
+          <select id="edit-usr-active">
+            <option value="true">Faol</option>
+            <option value="false">Bloklangan</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-group"><label>Yangi parol (o'zgartirmasangiz bo'sh qoldiring)</label><input type="password" id="edit-usr-password" minlength="4" placeholder="Kamida 4 belgi" /></div>
+      <div id="edit-usr-pin-group">
+        <div class="form-group"><label>Yangi PIN kod (4–6 raqam, ixtiyoriy)</label><input type="text" id="edit-usr-pin" maxlength="6" inputmode="numeric" placeholder="Masalan: 3333" /></div>
+        <label style="display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--muted);margin:-6px 0 12px;cursor:pointer;">
+          <input type="checkbox" id="edit-usr-clear-pin" /> PIN kodni o'chirib tashlash
+        </label>
+      </div>
+      <div id="edit-usr-pin-note" class="hidden" style="font-size:12px;color:var(--muted);margin-bottom:12px;padding:8px 10px;background:var(--surface-2);border-radius:8px;">🔒 Administrator xavfsizlik uchun faqat Login va Parol orqali kiradi.</div>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-ghost" onclick="closeAllModals()">Bekor qilish</button>
+        <button type="submit" class="btn btn-primary">Saqlash</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- Edit Bar Item Modal (Admin) -->
+  <div id="modal-edit-bar-item" class="modal hidden">
+    <div class="modal-header">
+      <h3>Mahsulotni tahrirlash</h3>
+      <button class="modal-close" onclick="closeAllModals()">✕</button>
+    </div>
+    <form id="edit-bar-item-form">
+      <input type="hidden" id="edit-item-id" />
+      <div class="form-group"><label>Kategoriya</label><select id="edit-item-cat-id" required></select></div>
+      <div class="form-group"><label>Mahsulot nomi</label><input type="text" id="edit-item-name" required /></div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+        <div class="form-group"><label>Guruh nomi (ixtiyoriy)</label><input type="text" id="edit-item-group" placeholder="Masalan: Coca-Cola" /></div>
+        <div class="form-group"><label>Variant (ixtiyoriy)</label><input type="text" id="edit-item-variant" placeholder="Masalan: 0.5L" /></div>
+      </div>
+      <div class="form-group">
+        <label>Mahsulot rasmi havolasi (URL)</label>
+        <input type="url" id="edit-item-image-url" placeholder="https://..." />
+      </div>
+      <div class="form-group"><label>Kelish narxi / Tannarx (so'm)</label><input type="number" id="edit-item-cost" required min="0" step="500" /></div>
+      <div class="form-group"><label>Sotuv narxi (so'm)</label><input type="number" id="edit-item-price" required min="500" step="500" /></div>
+      <div class="form-group"><label>Ombordagi soni</label><input type="number" id="edit-item-stock" required min="0" /></div>
+      <div class="form-group"><label>Minimal qoldiq</label><input type="number" id="edit-item-min-stock" required min="0" /></div>
+      <div class="form-group">
+        <label>Holati</label>
+        <select id="edit-item-active">
+          <option value="true">Faol</option>
+          <option value="false">Nofaol</option>
+        </select>
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-ghost" onclick="closeAllModals()">Bekor qilish</button>
+        <button type="submit" class="btn btn-primary">Saqlash</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- Edit Tariff Modal (Admin) -->
+  <div id="modal-edit-tariff" class="modal hidden">
+    <div class="modal-header">
+      <h3>Tarifni tahrirlash</h3>
+      <button class="modal-close" onclick="closeAllModals()">✕</button>
+    </div>
+    <form id="edit-tariff-form">
+      <input type="hidden" id="edit-tariff-id" />
+      <div class="form-group"><label>Tarif nomi</label><input type="text" id="edit-tariff-name" required /></div>
+      <div class="form-group"><label>Kunduzgi narx (soatiga so'm)</label><input type="number" id="edit-tariff-day" required /></div>
+      <div class="form-group"><label>Tungi narx (soatiga so'm)</label><input type="number" id="edit-tariff-night" required /></div>
+      <div class="form-group"><label>Kunduzgi boshlanish soati (0-23)</label><input type="number" id="edit-tariff-day-h" min="0" max="23" /></div>
+      <div class="form-group"><label>Tungi boshlanish soati (0-23)</label><input type="number" id="edit-tariff-night-h" min="0" max="23" /></div>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-ghost" onclick="closeAllModals()">Bekor qilish</button>
+        <button type="submit" class="btn btn-primary">Saqlash</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- Edit Table Modal (Admin) -->
+  <div id="modal-edit-table" class="modal hidden">
+    <div class="modal-header">
+      <h3>Stolni tahrirlash</h3>
+      <button class="modal-close" onclick="closeAllModals()">✕</button>
+    </div>
+    <form id="edit-table-form">
+      <input type="hidden" id="edit-tbl-id" />
+      <div class="form-group"><label>Stol nomi</label><input type="text" id="edit-tbl-name" required /></div>
+      <div class="form-group">
+        <label>Turi</label>
+        <select id="edit-tbl-type">
+          <option value="russian">Rus biliardi</option>
+          <option value="pool">Amerikanka (Pool)</option>
+          <option value="snooker">Snuker</option>
+          <option value="vip">VIP Kabina</option>
+        </select>
+      </div>
+      <div class="form-group"><label>Tarif</label><select id="edit-tbl-tariff-id" required></select></div>
+      <div class="form-group"><label>Tuya Device ID (ixtiyoriy)</label><input type="text" id="edit-tbl-tuya-id" placeholder="Masalan: bf8a92c1e..." /></div>
+      <div class="form-group"><label>Rele HTTP URL (ixtiyoriy)</label><input type="text" id="edit-tbl-relay-url" placeholder="http://192.168.1.50/relay" /></div>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-ghost" onclick="closeAllModals()">Bekor qilish</button>
+        <button type="submit" class="btn btn-primary">Saqlash</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- Stock Movement Modal (Admin: Kirim / Chiqim) -->
+  <div id="modal-stock-movement" class="modal hidden">
+    <div class="modal-header">
+      <h3 id="stock-mv-title">Ombor harakati</h3>
+      <button class="modal-close" onclick="closeAllModals()">✕</button>
+    </div>
+    <form id="stock-movement-form">
+      <input type="hidden" id="mv-item-id" />
+      <input type="hidden" id="mv-type" />
+      <div class="form-group"><label>Soni (dona)</label><input type="number" id="mv-qty" value="10" min="1" required /></div>
+      <div class="form-group" id="mv-cost-group"><label>Kelish narxi (1 donasi, so'm)</label><input type="number" id="mv-cost" min="0" step="500" /></div>
+      <div class="form-group"><label>Izoh</label><input type="text" id="mv-notes" placeholder="Masalan: Yangi partiya / Singan" /></div>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-ghost" onclick="closeAllModals()">Bekor qilish</button>
+        <button type="submit" class="btn btn-primary" id="mv-submit-btn">Saqlash</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- Tuya Setup Modal (Admin) -->
+  <div id="modal-tuya-setup" class="modal hidden">
+    <div class="modal-header">
+      <h3>🔌 Tuya Wi-Fi Rele hisobini ulash</h3>
+      <button class="modal-close" onclick="closeAllModals()">✕</button>
+    </div>
+    <p style="font-size:12.5px;color:var(--muted);margin-bottom:14px;line-height:1.5;">
+      Relelarni telefoningizdagi <b>Smart Life</b> ilovasiga ulagandan so'ng, <b>iot.tuya.com</b> saytidan olingan 2 ta kalitni shu yerga kiriting.
+    </p>
+    <form id="tuya-config-form">
+      <div class="form-group"><label>1-kalit (Access ID)</label><input type="text" id="tuya-access-id" placeholder="Masalan: 7x9a..." /></div>
+      <div class="form-group"><label>2-kalit (Access Secret)</label><input type="password" id="tuya-access-secret" placeholder="O'zgartirish uchun kiriting" /></div>
+      <div class="form-group">
+        <label>Server hududi</label>
+        <select id="tuya-region">
+          <option value="https://openapi.tuyaeu.com">Yevropa (O'zbekiston uchun tavsiya etiladi)</option>
+          <option value="https://openapi.tuyaus.com">Amerika</option>
+          <option value="https://openapi.tuyacn.com">Xitoy</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Ishlash rejimi</label>
+        <select id="tuya-enabled">
+          <option value="true">Haqiqiy relelar yoqilgan</option>
+          <option value="false">Simulyatsiya (test rejimi)</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Anti-o'g'irlik Heartbeat (har 20s dastursiz chiroqni o'chirish)</label>
+        <select id="tuya-heartbeat">
+          <option value="true">Yoqilgan (tavsiya etiladi)</option>
+          <option value="false">O'chirilgan</option>
+        </select>
+      </div>
+      <div class="form-group"><label>Klub egasi Telegram Bot Token (Z-hisobot va Bron)</label><input type="password" id="tuya-tg-token" placeholder="O'zgartirish uchun kiriting" /></div>
+      <div class="form-group"><label>Klub egasi Telegram Chat ID</label><input type="text" id="tuya-tg-chat" placeholder="Masalan: 123456789" /></div>
+      <div id="tuya-tg-webhook-hint" style="font-size:11.5px;color:var(--muted);margin-bottom:10px;"></div>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-ghost" onclick="closeAllModals()">Bekor qilish</button>
+        <button type="submit" class="btn btn-primary">Saqlash</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- Bind Table Relay Modal (Admin) -->
+  <div id="modal-bind-relay" class="modal hidden">
+    <div class="modal-header">
+      <h3 id="bind-relay-title">Stolga rele ulash</h3>
+      <button class="modal-close" onclick="closeAllModals()">✕</button>
+    </div>
+    <p style="font-size:12.5px;color:var(--muted);margin-bottom:14px;line-height:1.5;">
+      Smart Life ilovasida ushbu stol rele qurilmasining sozlamalaridan <b>Device ID</b> (qurilma kodi) ni ko'chirib yozing.
+    </p>
+    <form id="bind-relay-form">
+      <input type="hidden" id="bind-tbl-id" />
+      <div class="form-group"><label>Tuya qurilma kodi (Device ID)</label><input type="text" id="bind-tuya-id" placeholder="Masalan: bf8a92c1e..." /></div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+        <div class="form-group"><label>Tuya Local IP (internetsiz boshqaruv)</label><input type="text" id="bind-local-ip" placeholder="192.168.1.55" /></div>
+        <div class="form-group"><label>Tuya Local Key</label><input type="password" id="bind-local-key" placeholder="16 belgili kalit" /></div>
+      </div>
+      <div class="form-group"><label>PIR harakat datchigi ID (chiroqsiz o'yinni aniqlash)</label><input type="text" id="bind-pir-id" placeholder="Masalan: pir_stol_1" /></div>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-ghost" onclick="closeAllModals()">Bekor qilish</button>
+        <button type="submit" class="btn btn-primary">Ulash</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- Club Details Modal (SuperAdmin) -->
+  <div id="modal-club-details" class="modal hidden" style="max-width:640px;">
+    <div class="modal-header">
+      <h3 id="club-det-title">📊 Klub tafsilotlari</h3>
+      <button class="modal-close" onclick="closeAllModals()">✕</button>
+    </div>
+    <div id="club-det-body" style="max-height:70vh;overflow-y:auto;"></div>
+  </div>
+
+  <!-- Edit Club Modal (SuperAdmin) -->
+  <div id="modal-edit-club" class="modal hidden">
+    <div class="modal-header">
+      <h3 id="edit-club-title">🏢 Klubni sozlash</h3>
+      <button class="modal-close" onclick="closeAllModals()">✕</button>
+    </div>
+    <form id="edit-club-form">
+      <input type="hidden" id="edit-club-id" />
+      <div style="display:grid;grid-template-columns:130px 1fr;gap:10px;">
+        <div class="form-group"><label>5-xonali ID</label><input type="text" id="edit-club-code" maxlength="5" inputmode="numeric" required /></div>
+        <div class="form-group"><label>Klub nomi</label><input type="text" id="edit-club-name" required /></div>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+        <div class="form-group"><label>Egasi telefoni</label><input type="text" id="edit-club-phone" /></div>
+        <div class="form-group"><label>Manzil</label><input type="text" id="edit-club-address" /></div>
+      </div>
+      <div class="form-group">
+        <label>SaaS Obuna Tarifi</label>
+        <select id="edit-club-plan-id"></select>
+      </div>
+      <div class="form-group">
+        <label>Obuna muddatini uzaytirish (+kun)</label>
+        <div style="display:flex;gap:8px;align-items:center;">
+          <input type="number" id="edit-club-extend" min="1" placeholder="Masalan: 30" />
+          <button type="button" class="mode-pill" onclick="document.getElementById('edit-club-extend').value=30">+30k</button>
+          <button type="button" class="mode-pill" onclick="document.getElementById('edit-club-extend').value=90">+90k</button>
+          <button type="button" class="mode-pill" onclick="document.getElementById('edit-club-extend').value=365">+1yil</button>
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Yoki bugundan boshlab aniq kun belgilash (0 = tugatish)</label>
+        <input type="number" id="edit-club-set-days" min="0" placeholder="Ixtiyoriy: masalan 0 yoki 15" />
+      </div>
+      <div class="form-group">
+        <label>Admin parolini tiklash (ixtiyoriy)</label>
+        <input type="password" id="edit-club-admin-pass" minlength="4" placeholder="O'zgartirmasangiz bo'sh qoldiring" />
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-ghost" onclick="closeAllModals()">Bekor qilish</button>
+        <button type="submit" class="btn btn-primary">Saqlash</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- Add Club Modal (SuperAdmin) -->
+  <div id="modal-add-club" class="modal hidden">
+    <div class="modal-header">
+      <h3>🏢 Yangi biliardxona ochish</h3>
+      <button class="modal-close" onclick="closeAllModals()">✕</button>
+    </div>
+    <form id="add-club-form">
+      <div class="form-group"><label>Klub nomi</label><input type="text" id="club-name" placeholder="Masalan: Royal Billiard" required /></div>
+      <div class="form-group"><label>Egasi telefoni</label><input type="text" id="club-phone" placeholder="+99890..." /></div>
+      <div class="form-group"><label>Manzil</label><input type="text" id="club-address" placeholder="Toshkent, Chilonzor" /></div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+        <div class="form-group"><label>SaaS Obuna Tarifi</label><select id="club-plan-id" onchange="updateAddClubPricePreview()"></select></div>
+        <div class="form-group"><label>Stollar soni</label><input type="number" id="club-tables-cnt" value="6" min="1" max="50" oninput="updateAddClubPricePreview()" /></div>
+      </div>
+      <div id="club-price-preview" style="font-size:12.5px;color:var(--primary-bright);background:rgba(34,197,94,0.08);border:1px solid rgba(34,197,94,0.2);border-radius:8px;padding:8px 12px;margin-bottom:12px;"></div>
+      <div class="form-group"><label>Obuna muddati (kun)</label><input type="number" id="club-sub-days" value="30" min="1" /></div>
+      <div class="form-group"><label>Admin logini / paroli</label><div style="display:flex;gap:8px;"><input type="text" id="club-adm-user" value="admin" required /><input type="text" id="club-adm-pass" value="admin123" required /></div></div>
+      <div class="form-group"><label>Kassir logini / paroli</label><div style="display:flex;gap:8px;"><input type="text" id="club-cas-user" value="kassir" required /><input type="text" id="club-cas-pass" value="kassir123" required /></div></div>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-ghost" onclick="closeAllModals()">Bekor qilish</button>
+        <button type="submit" class="btn btn-primary">Yaratish (5-xonali ID beriladi)</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- Ommaviy Oferta Modal -->
+  <div id="modal-oferta" class="modal hidden" style="max-width:720px;">
+    <div class="modal-header">
+      <h3>📜 Ommaviy oferta (Foydalanuvchi shartnomasi)</h3>
+      <button class="modal-close" onclick="closeAllModals()">✕</button>
+    </div>
+    <div style="max-height:68vh;overflow-y:auto;padding-right:6px;font-size:12.5px;line-height:1.7;color:var(--text);display:flex;flex-direction:column;gap:12px;">
+      <div style="color:var(--muted);font-size:11.5px;border-bottom:1px solid var(--border);padding-bottom:8px;">
+        <b>«SAMR Biliard» SaaS avtomatlashtirish tizimidan foydalanish bo‘yicha rasmiy ommaviy oferta</b><br/>
+        Tahrir sanasi: 2026-yil 20-dekabr · Manzil: samr.uz
+      </div>
+
+      <p><b>1. ATAMALAR VA UMUMIY QOIDALAR</b><br/>
+      1.1. Ushbu Ommaviy oferta (keyingi o‘rinlarda — «Shartnoma») «SAMR Biliard» dasturiy majmuasining huquq egasi (keyingi o‘rinlarda — «Ijrochi», aloqa: <b>samr.uz</b>) hamda tizimdan foydalanuvchi biliard klubi egasi yoki vakolatli shaxsi (keyingi o‘rinlarda — «Buyurtmachi») o‘rtasidagi huquqiy munosabatlarni tartibga soladi.<br/>
+      1.2. Buyurtmachi tomonidan 5 xonali Klub ID olinishi, tizimga kirish, undan foydalanish yoki obuna to‘lovini amalga oshirish ushbu Shartnoma shartlarini to‘liq va so‘zsiz qabul qilish (aksept) hisoblanadi.<br/>
+      1.3. «SAMR Biliard» tizimi bulutli SaaS (Software-as-a-Service) modeli asosida «boricha» («AS IS») tamoyilida taqdim etiladi va biliardxona ishini avtomatlashtirish, taymer, bar, ombor hamda hisob-kitoblarni yuritish uchun yordamchi vosita hisoblanadi.</p>
+
+      <p><b>2. SHARTNOMA PREDMETI</b><br/>
+      2.1. Ijrochi Buyurtmachiga o‘zining alohida ajratilgan virtual bo‘limi (5 xonali Klub ID) orqali stollar taymeri, bar savdosi, ombor nazorati, qarzdorlar ro‘yxati, kassa smenasi, arxiv va Tuya Wi-Fi rele boshqaruvi funksiyalaridan foydalanish huquqini beradi.<br/>
+      2.2. Buyurtmachi tizimdan foydalanish uchun ushbu Shartnomaning 4-bo‘limida belgilangan tartibda obuna haqini o‘z vaqtida to‘lash majburiyatini oladi.</p>
+
+      <p><b>3. TOMONLARNING HUQUQ VA MAJBURIYATLARI</b><br/>
+      3.1. Buyurtmachi o‘z klubiga biriktirilgan Administrator va Kassir hisoblarining login, parol hamda PIN kodlari maxfiyligini saqlashga shaxsan javobgardir.<br/>
+      3.2. Buyurtmachi va uning xodimlari (kassirlar) tomonidan tizimga kiritilgan barcha ma’lumotlar, narxlar, chegirmalar, bar qoldiqlari, naqd/karta tushumlari hamda mijozlar bilan qarz munosabatlarining haqqoniyligi va qonuniyligi uchun faqat Buyurtmachi javobgardir.<br/>
+      3.3. Ijrochi tizimning uzluksiz ishlashini ta’minlash, ma’lumotlar bazasini muntazam zaxiralash (backup) va texnik yangilanishlarni kiritish choralarini ko‘radi.<br/>
+      3.4. Ijrochi texnik xizmat ko‘rsatish yoki xavfsizlikni yangilash maqsadida oldindan ogohlantirgan yoki zarur hollarda ogohlantirmasdan qisqa muddatli profilaktika ishlarini o‘tkazish huquqiga ega.</p>
+
+      <p><b>4. TO‘LOVLAR VA OBUNA TARTIBI</b><br/>
+      4.1. Tizimdan foydalanish narxi Buyurtmachi klubidagi faol stollar soniga qarab (har bir stol uchun oylik belgilangan tarif asosida) hisoblanadi.<br/>
+      4.2. To‘lovlar elektron to‘lov tizimlari (Tezcheck, Click, Payme) yoki kelishilgan karta/hisob raqam orqali oldindan to‘lov shaklida amalga oshiriladi.<br/>
+      4.3. Obuna muddati tugagan taqdirda tizimga kirish va o‘yinlarni boshqarish avtomatik ravishda vaqtincha cheklanadi; to‘lov amalga oshirilgan zahoti kirish darhol tiklanadi. Foydalanilgan davr uchun va obuna muddatidan oldin bekor qilinganda to‘langan obuna mablag‘lari qaytarilmaydi.</p>
+
+      <p><b>5. JAVOBGARLIK CHEGARASI (MUHIM SHART)</b><br/>
+      5.1. «SAMR Biliard» faqat hisob-kitob va boshqaruvni yengillashtiruvchi dasturiy vosita bo‘lib, Buyurtmachi mijozlarining qarzdorliklari, kassa kamomadi, ma’lumotlarning noto‘g‘ri yoki kechikib kiritilishi, xodimlarning halol yoki nohalol harakatlari, shuningdek uchinchi shaxslar oldidagi moliyaviy majburiyatlari uchun Ijrochi hech qanday moddiy yoki huquqiy javobgarlikni o‘z zimmasiga olmaydi.<br/>
+      5.2. Buyurtmachi o‘z qarzdorlar ro‘yxati va moliyaviy hisobotlarini tizimdagi Excel (CSV) eksport funksiyasi orqali muntazam ravishda o‘z qurilmasiga saqlab borishi tavsiya etiladi.<br/>
+      5.3. Elektr energiyasi uzilishi, mahalliy internet provayder nosozligi, Tuya / Smart Life bulut xizmati yoki to‘lov agregatorlari (Tezcheck, Click, Payme) tomonidagi texnik uzilishlar uchun Ijrochi javobgar emas.<br/>
+      5.4. Har qanday holatda ham, shu jumladan texnik nosozlik, ma’lumot yo‘qolishi yoki tizimning vaqtincha ishlamay qolishi oqibatida yuzaga kelgan da’volar bo‘yicha Ijrochining jami maksimal moddiy javobgarligi Buyurtmachi tomonidan oxirgi to‘langan 1 (bir) oylik obuna summasi miqdori bilan qat’iy cheklanadi. Boy berilgan foyda va bilvosita zararlar qoplanmaydi.</p>
+
+      <p><b>6. MAXFIYLIK VA MA’LUMOTLAR XAVFSIZLIGI</b><br/>
+      6.1. Har bir klubning ma’lumotlari alohida mantiqiy izolyatsiyada saqlanadi va boshqa klublarga oshkor etilmaydi.<br/>
+      6.2. Qonunchilikda nazarda tutilgan vakolatli davlat organlarining rasmiy so‘rovidan tashqari hollarda Buyurtmachining tijorat ma’lumotlari uchinchi shaxslarga berilmaydi.</p>
+
+      <p><b>7. FORS-MAJOR HOLATLARI</b><br/>
+      7.1. Tomonlar o‘z nazoratidan tashqaridagi yengib bo‘lmas kuchlar (tabiiy ofatlar, yong‘in, elektr va magistral aloqa tarmoqlarining ommaviy uzilishi, kiberhujumlar, davlat organlari qarorlari) oqibatida majburiyatlarni bajara olmagan taqdirda javobgarlikdan ozod qilinadilar.</p>
+
+      <p><b>8. YAKUNIY QOIDALAR</b><br/>
+      8.1. Ijrochi ushbu Shartnomaga bir tomonlama o‘zgartirish va qo‘shimchalar kiritish huquqiga ega; yangi tahrir tizimda e’lon qilingan paytdan boshlab kuchga kiradi.<br/>
+      8.2. Ushbu Shartnoma bo‘yicha yuzaga keladigan barcha nizolar avvalo muzokaralar yo‘li bilan, kelishuvga erishilmagan taqdirda esa O‘zbekiston Respublikasining amaldagi qonunchiligiga muvofiq hal etiladi.</p>
+    </div>
+    <div class="modal-actions" style="margin-top:14px;">
+      <button type="button" class="btn btn-primary" onclick="closeAllModals()">Tanishdim va roziman</button>
+    </div>
+  </div>
+
+  <!-- Auto-Backup Config Modal (SuperAdmin) -->
+  <div id="modal-backup-config" class="modal hidden">
+    <div class="modal-header">
+      <h3>🤖 Avtomatik Zaxira (Telegram & Kompyuter Sync)</h3>
+      <button class="modal-close" onclick="closeAllModals()">✕</button>
+    </div>
+    <form id="backup-config-form">
+      <div class="form-group"><label>Telegram Bot Token (o'zgartirmasangiz bo'sh)</label><input type="password" id="bkp-bot-token" placeholder="123456:ABC-DEF..." /></div>
+      <div class="form-group"><label>Telegram Chat / Kanal ID</label><input type="text" id="bkp-chat-id" placeholder="-100... yoki 123456789" /></div>
+      <label style="display:flex;align-items:center;gap:8px;font-size:13px;margin-bottom:12px;cursor:pointer;">
+        <input type="checkbox" id="bkp-auto-enabled" /> Har 24 soatda avtomatik Telegramga yuborish
+      </label>
+      <div class="form-group">
+        <label>Kompyuterga tortish kaliti (X-Backup-Key)</label>
+        <div style="display:flex;gap:6px;">
+          <input type="text" id="bkp-sync-key" readonly style="font-family:monospace;font-size:12px;" />
+          <button type="button" class="btn btn-outline btn-sm" onclick="navigator.clipboard?.writeText(document.getElementById('bkp-sync-key').value); showToast('Sync kalit nusxalandi');">📋</button>
+        </div>
+        <div style="font-size:11px;color:var(--muted);margin-top:4px;">Kompyuterda: <code>python sync_backup.py --url https://domen --key KALIT</code></div>
+      </div>
+      <div id="bkp-last-info" style="font-size:12px;color:var(--muted);margin-bottom:12px;"></div>
+      <div class="modal-actions" style="justify-content:space-between;">
+        <button type="button" class="btn btn-outline btn-sm" onclick="sendBackupToTelegramNow()">📤 Hozir Telegramga yuborish</button>
+        <div style="display:flex;gap:8px;">
+          <button type="button" class="btn btn-ghost" onclick="closeAllModals()">Yopish</button>
+          <button type="submit" class="btn btn-primary">Saqlash</button>
+        </div>
+      </div>
+    </form>
+  </div>
+
+  <!-- Billing Config Modal (SuperAdmin) -->
+  <div id="modal-billing-config" class="modal hidden">
+    <div class="modal-header">
+      <h3>⚙ Click / Payme / Karta sozlamalari</h3>
+      <button class="modal-close" onclick="closeAllModals()">✕</button>
+    </div>
+    <form id="billing-config-form">
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+        <div class="form-group"><label>Karta raqami</label><input type="text" id="bc-card" placeholder="8600 ..." /></div>
+        <div class="form-group"><label>Karta egasi</label><input type="text" id="bc-holder" placeholder="F.I.Sh." /></div>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+        <div class="form-group"><label>Click Merchant ID</label><input type="text" id="bc-click-m" /></div>
+        <div class="form-group"><label>Click Service ID</label><input type="text" id="bc-click-s" /></div>
+      </div>
+      <div class="form-group"><label>Click Secret Key (o'zgartirmasangiz bo'sh)</label><input type="password" id="bc-click-sec" /></div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+        <div class="form-group"><label>Payme Merchant ID</label><input type="text" id="bc-payme-m" /></div>
+        <div class="form-group"><label>Payme Key (ixtiyoriy)</label><input type="password" id="bc-payme-k" /></div>
+      </div>
+      <div style="border-top:1px solid var(--border);margin:10px 0;padding-top:10px;">
+        <div style="font-weight:700;font-size:12.5px;color:var(--primary-bright);margin-bottom:8px;">⚡ Tezcheck.uz (Yagona Agregat API)</div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+          <div class="form-group"><label>Kassa kodi (X-Cash-Desk-Code)</label><input type="text" id="bc-tc-desk" placeholder="Masalan: CD-12345" /></div>
+          <div class="form-group"><label>Webhook Secret (ixtiyoriy)</label><input type="password" id="bc-tc-secret" placeholder="O'zgartirmasangiz bo'sh" /></div>
+        </div>
+        <div class="form-group"><label>Tezcheck API Token (Bearer)</label><input type="password" id="bc-tc-token" placeholder="O'zgartirmasangiz bo'sh qoldiring" /></div>
+      </div>
+      <div style="font-size:11.5px;color:var(--muted);margin-bottom:12px;">
+        Tezcheck Webhook: <code>/api/billing/webhook/tezcheck</code><br/>
+        Click Webhook: <code>/api/billing/webhook/click</code>
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-ghost" onclick="closeAllModals()">Bekor qilish</button>
+        <button type="submit" class="btn btn-primary">Saqlash</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- SaaS Plan Modal (SuperAdmin) -->
+  <div id="modal-saas-plan" class="modal hidden">
+    <div class="modal-header">
+      <h3 id="saas-plan-modal-title">💎 SaaS Tarifi</h3>
+      <button class="modal-close" onclick="closeAllModals()">✕</button>
+    </div>
+    <form id="saas-plan-form">
+      <input type="hidden" id="sp-id" />
+      <div class="form-group"><label>Tarif nomi</label><input type="text" id="sp-name" placeholder="Masalan: Business" required /></div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+        <div class="form-group"><label>1 stol narxi (so'm / oy)</label><input type="number" id="sp-price-per-table" min="0" step="5000" required /></div>
+        <div class="form-group"><label>Baza to'lov (ixtiyoriy, so'm)</label><input type="number" id="sp-price" min="0" step="10000" value="0" required /></div>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+        <div class="form-group"><label>Maksimal stollar</label><input type="number" id="sp-max-tables" min="1" max="200" value="10" required /></div>
+        <div class="form-group"><label>Maksimal xodimlar</label><input type="number" id="sp-max-users" min="1" max="200" value="6" required /></div>
+      </div>
+      <div class="form-group"><label>Qisqa tavsif</label><input type="text" id="sp-desc" placeholder="Tarif imkoniyatlari haqida..." /></div>
+      <div style="display:flex;gap:16px;margin-bottom:14px;flex-wrap:wrap;">
+        <label style="display:flex;align-items:center;gap:8px;font-size:13px;cursor:pointer;">
+          <input type="checkbox" id="sp-tuya" /> 💡 Tuya Wi-Fi chiroq nazorati
+        </label>
+        <label style="display:flex;align-items:center;gap:8px;font-size:13px;cursor:pointer;">
+          <input type="checkbox" id="sp-export" checked /> 📊 Excel (CSV) eksport
+        </label>
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-ghost" onclick="closeAllModals()">Bekor qilish</button>
+        <button type="submit" class="btn btn-primary">Saqlash</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- Change Password & PIN Modal (All roles) -->
+  <div id="modal-change-password" class="modal hidden">
+    <div class="modal-header">
+      <h3>🔑 Parolni o'zgartirish</h3>
+      <button class="modal-close" onclick="closeAllModals()">✕</button>
+    </div>
+    <form id="change-password-form">
+      <div class="form-group"><label>Hozirgi parol</label><input type="password" id="chg-old-pass" required /></div>
+      <div class="form-group"><label>Yangi parol (kamida 6 belgi)</label><input type="password" id="chg-new-pass" required minlength="6" /></div>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-ghost" onclick="closeAllModals()">Yopish</button>
+        <button type="submit" class="btn btn-outline">Parolni yangilash</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- Cancel Session Modal (Custom UI instead of browser prompt/confirm) -->
+  <div id="modal-cancel-session" class="modal hidden" style="max-width:440px;">
+    <div class="modal-header">
+      <h3 id="cancel-sess-title">O'yinni bekor qilish</h3>
+      <button class="modal-close" onclick="closeAllModals()">✕</button>
+    </div>
+    <p id="cancel-sess-desc" style="font-size:13px;color:var(--muted);margin-bottom:12px;line-height:1.5;"></p>
+    <div class="chips-row" style="margin-bottom:12px;">
+      <button type="button" class="mode-pill" onclick="fillCancelReason('Adashib bosildi')">Adashib bosildi</button>
+      <button type="button" class="mode-pill" onclick="fillCancelReason('Mijoz ketib qoldi')">Mijoz ketib qoldi</button>
+      <button type="button" class="mode-pill" onclick="fillCancelReason('Texnik nosozlik')">Texnik nosozlik</button>
+      <button type="button" class="mode-pill" onclick="fillCancelReason('Elektr / Chiroq o\'chdi')">Elektr o'chdi</button>
+    </div>
+    <form id="cancel-session-form">
+      <div class="form-group">
+        <label id="cancel-reason-label">Sabab (izoh)</label>
+        <input type="text" id="cancel-reason-input" placeholder="Bekor qilish sababini yozing..." />
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-ghost" onclick="closeAllModals()">Orqaga</button>
+        <button type="submit" class="btn btn-danger">Bekor qilishni tasdiqlash</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- Variants Picker Modal (Cashier) -->
+  <div id="modal-variants" class="modal hidden" style="max-width:420px;">
+    <div class="modal-header">
+      <h3 id="variants-title">Variantni tanlang</h3>
+      <button class="modal-close" onclick="closeVariantsModal()">✕</button>
+    </div>
+    <div id="variants-list" style="display:flex;flex-direction:column;gap:8px;"></div>
+  </div>
+
+  <!-- Receipt Modal (Printable 80mm Thermal Check) -->
+  <div id="modal-receipt" class="modal hidden" style="max-width:380px;">
+    <div class="modal-header">
+      <h3>Chek</h3>
+      <button class="modal-close" onclick="closeAllModals()">✕</button>
+    </div>
+    <div id="receipt-content" class="receipt-paper"></div>
+    <div class="modal-actions">
+      <button type="button" class="btn btn-ghost" onclick="closeAllModals()">Yopish</button>
+      <button type="button" class="btn btn-primary" onclick="window.print()">🖨 Chop etish</button>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+
+  <script src="/static/js/i18n.js?v=84"></script>
+  <script src="/static/js/app.js?v=84"></script>
+</body>
+</html>

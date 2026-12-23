@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SAMR Biliard — Foydalanish Qo'llanmasi | samr.uz</title>
+  <meta name="description" content="SAMR Biliard dasturidan foydalanish bo'yicha to'liq qo'llanma: kirish, kassa smenasi, stollar, Tuya chiroq, partiyalar, bar, VIP mijozlar va 80mm chek." />
+  <link rel="icon" type="image/jpeg" href="/assets/og-preview.jpg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --cream: #F7F5EE;
+      --ivory: #FFFFFF;
+      --forest: #0C2B1D;
+      --forest-mid: #114B32;
+      --brass: #B89456;
+      --brass-bright: #D6B476;
+      --ink: #141816;
+      --muted: #6C7069;
+      --border: #E5E1D5;
+      --green-live: #16A34A;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background: var(--cream);
+      color: var(--ink);
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+    }
+    a { color: inherit; text-decoration: none; }
+    .wrap { max-width: 1080px; margin: 0 auto; padding: 0 24px; }
+
+    header {
+      position: sticky; top: 0; z-index: 50;
+      background: rgba(247, 245, 238, 0.92);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+    }
+    .nav { display: flex; align-items: center; justify-content: space-between; height: 68px; gap: 14px; }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 18px; color: var(--forest); }
+    .brand-icon {
+      width: 34px; height: 34px; border-radius: 10px; background: var(--forest); color: var(--brass-bright);
+      display: grid; place-items: center; font-weight: 800; font-size: 16px;
+    }
+    .nav-right { display: flex; align-items: center; gap: 8px; }
+    .lang-pill { display: inline-flex; background: var(--ivory); border: 1px solid var(--border); border-radius: 999px; padding: 3px; }
+    .lang-btn {
+      border: none; background: transparent; padding: 6px 10px; border-radius: 999px;
+      font-size: 12px; font-weight: 700; color: var(--muted); cursor: pointer;
+    }
+    .lang-btn.active { background: var(--forest); color: #fff; }
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+      padding: 10px 18px; border-radius: 999px; font-size: 13.5px; font-weight: 700;
+      border: 1px solid transparent; cursor: pointer; transition: 0.15s;
+    }
+    .btn-forest { background: var(--forest); color: #fff; }
+    .btn-forest:hover { background: var(--forest-mid); }
+    .btn-ivory { background: var(--ivory); color: var(--ink); border-color: var(--border); }
+
+    .hero-band {
+      background: var(--forest);
+      color: var(--cream);
+      padding: 52px 0 46px;
+      border-bottom: 3px solid var(--brass);
+    }
+    .eyebrow {
+      display: inline-block; padding: 5px 12px; border-radius: 999px;
+      background: rgba(184, 148, 86, 0.18); color: var(--brass-bright);
+      font-size: 12px; font-weight: 700; letter-spacing: 0.4px; margin-bottom: 14px;
+    }
+    .hero-band h1 { font-size: clamp(28px, 4vw, 42px); font-weight: 800; line-height: 1.15; margin-bottom: 12px; }
+    .hero-band p { color: #C8D4CD; max-width: 680px; font-size: 16px; }
+    .hero-actions { margin-top: 22px; display: flex; gap: 10px; flex-wrap: wrap; }
+
+    .layout { display: grid; grid-template-columns: 260px 1fr; gap: 32px; padding: 44px 0 72px; align-items: start; }
+    .toc {
+      position: sticky; top: 88px;
+      background: var(--ivory); border: 1px solid var(--border); border-radius: 16px; padding: 18px;
+    }
+    .toc-title { font-size: 12px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.6px; color: var(--muted); margin-bottom: 12px; }
+    .toc a {
+      display: block; padding: 8px 10px; border-radius: 10px; font-size: 13.5px; font-weight: 600; color: var(--ink);
+      margin-bottom: 4px;
+    }
+    .toc a:hover { background: var(--cream); color: var(--forest); }
+
+    .guide-list { display: flex; flex-direction: column; gap: 22px; }
+    .step-card {
+      background: var(--ivory); border: 1px solid var(--border); border-radius: 18px; padding: 26px 28px;
+    }
+    .step-head { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
+    .step-num {
+      width: 34px; height: 34px; border-radius: 10px; background: var(--forest); color: var(--brass-bright);
+      display: grid; place-items: center; font-weight: 800; font-size: 15px; flex-shrink: 0;
+    }
+    .step-card h2 { font-size: 20px; font-weight: 800; color: var(--ink); }
+    .step-card p { color: #363C38; font-size: 14.5px; margin-bottom: 12px; }
+    .step-card ul { padding-left: 20px; display: flex; flex-direction: column; gap: 8px; color: #363C38; font-size: 14.5px; }
+    .tip-box {
+      margin-top: 14px; padding: 12px 15px; border-radius: 12px;
+      background: #F1F7F4; border-left: 3px solid var(--forest);
+      font-size: 13.5px; color: var(--forest);
+    }
+    code.kbd {
+      background: var(--cream); border: 1px solid var(--border); border-radius: 6px;
+      padding: 2px 7px; font-family: ui-monospace, monospace; font-size: 12.5px; font-weight: 700; color: var(--forest);
+    }
+
+    footer {
+      background: var(--forest); color: #C8D4CD; padding: 32px 0; text-align: center; font-size: 13.5px;
+    }
+
+    @media (max-width: 860px) {
+      .layout { grid-template-columns: 1fr; }
+      .toc { position: static; }
+    }
+    @media (max-width: 600px) {
+      .wrap { padding: 0 14px; }
+      .nav-right .btn-ivory { display: none; }
+      .nav-right .btn-forest { padding: 8px 12px; font-size: 12px; white-space: nowrap; }
+      .lang-btn { padding: 5px 7px; font-size: 11px; }
+      .step-card { padding: 20px 16px; }
+    }
+    @media print {
+      header, .hero-actions, .toc { display: none !important; }
+      .layout { grid-template-columns: 1fr; padding: 16px 0; }
+      .step-card { break-inside: avoid; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="wrap nav">
+      <a href="/" class="brand">
+        <span class="brand-icon">S</span>
+        <span>SAMR</span>
+      </a>
+      <div class="nav-right">
+        <div class="lang-pill">
+          <button type="button" class="lang-btn active" data-lang="uz" onclick="setLang('uz')">O'Z</button>
+          <button type="button" class="lang-btn" data-lang="ru" onclick="setLang('ru')">РУ</button>
+        </div>
+        <a href="/" class="btn btn-ivory" data-uz="← Bosh sahifa" data-ru="← Главная">← Bosh sahifa</a>
+        <a href="https://biliard.samr.uz" class="btn btn-forest" data-uz="Tizimga kirish" data-ru="Войти в систему">Tizimga kirish</a>
+      </div>
+    </div>
+  </header>
+
+  <section class="hero-band">
+    <div class="wrap">
+      <div class="eyebrow" data-uz="Foydalanish qo'llanmasi" data-ru="Руководство пользователя">Foydalanish qo'llanmasi</div>
+      <h1 data-uz="SAMR Biliard — To'liq Ishlash Yo'riqnomasi" data-ru="SAMR Biliard — Полное руководство по работе">SAMR Biliard — To'liq Ishlash Yo'riqnomasi</h1>
+      <p data-uz="Kassirlar va klub administratorlari uchun 7 ta oddiy qadamda tizimdan to'liq foydalanish yo'riqnomasi." data-ru="Пошаговое руководство для кассиров и администраторов бильярдного клуба за 7 простых шагов.">Kassirlar va klub administratorlari uchun 7 ta oddiy qadamda tizimdan to'liq foydalanish yo'riqnomasi.</p>
+      <div class="hero-actions">
+        <button type="button" class="btn btn-ivory" onclick="window.print()" data-uz="🖨 Chop etish / PDF saqlash" data-ru="🖨 Печать / Сохранить PDF">🖨 Chop etish / PDF saqlash</button>
+        <a href="https://t.me/SamarBakhtiyorov" target="_blank" rel="noopener" class="btn btn-ivory" data-uz="Telegram yordam →" data-ru="Помощь в Telegram →">Telegram yordam →</a>
+      </div>
+    </div>
+  </section>
+
+  <div class="wrap layout">
+    <aside class="toc">
+      <div class="toc-title" data-uz="Mundarija" data-ru="Содержание">Mundarija</div>
+      <a href="#step-1" data-uz="1. Tizimga kirish" data-ru="1. Вход в систему">1. Tizimga kirish</a>
+      <a href="#step-2" data-uz="2. Kassa smenasini ochish" data-ru="2. Открытие кассовой смены">2. Kassa smenasini ochish</a>
+      <a href="#step-3" data-uz="3. Stollar va Chiroq" data-ru="3. Столы и Свет">3. Stollar va Chiroq</a>
+      <a href="#step-4" data-uz="4. Bar va Ombor" data-ru="4. Бар и Склад">4. Bar va Ombor</a>
+      <a href="#step-5" data-uz="5. Hisob-kitob, VIP va Chek" data-ru="5. Расчёт, VIP и Чек">5. Hisob-kitob, VIP va Chek</a>
+      <a href="#step-6" data-uz="6. Smenani yopish" data-ru="6. Закрытие смены">6. Smenani yopish</a>
+      <a href="#step-7" data-uz="7. Administrator sozlamalari" data-ru="7. Настройки администратора">7. Administrator sozlamalari</a>
+    </aside>
+
+    <main class="guide-list">
+      <article id="step-1" class="step-card">
+        <div class="step-head"><span class="step-num">1</span><h2 data-uz="Tizimga kirish (Klub ID, PIN va Parol)" data-ru="Вход в систему (ID клуба, PIN и Пароль)">Tizimga kirish (Klub ID, PIN va Parol)</h2></div>
+        <p data-uz="Brauzer orqali biliard.samr.uz manzilini oching (kompyuter, planshet va telefonda ishlaydi)." data-ru="Откройте biliard.samr.uz в браузере (работает на ПК, планшете и телефоне).">Brauzer orqali <code class="kbd">biliard.samr.uz</code> manzilini oching (kompyuter, planshet va telefonda ishlaydi).</p>
+        <ul>
+          <li data-uz="1-bosqich: Klubingizga berilgan 5 xonali Klub ID raqamini kiriting va Davom etish tugmasini bosing." data-ru="Шаг 1: Введите 5-значный ID вашего клуба и нажмите Продолжить.">1-bosqich: Klubingizga berilgan 5 xonali Klub ID raqamini kiriting va <b>Davom etish</b> tugmasini bosing.</li>
+          <li data-uz="Kassir uchun: 4 xonali PIN-kodni tering (avtomatik kiradi)." data-ru="Для кассира: введите 4-значный PIN-код (вход автоматический)."><b>Kassir uchun</b>: 4 xonali PIN-kodni tering (avtomatik kiradi).</li>
+          <li data-uz="Administrator uchun: Login / Parol bo'limiga o'tib login va parolni kiriting." data-ru="Для администратора: перейдите на вкладку Логин / Пароль и введите данные."><b>Administrator uchun</b>: <b>Login / Parol</b> bo'limiga o'tib login va parolni kiriting.</li>
+        </ul>
+        <div class="tip-box" data-uz="💡 Kassir tanaffusga chiqqanda Qulflash tugmasini bossa, ekran PIN bilan himoyalanadi." data-ru="💡 Кнопка «Блокировка» защищает экран кассира PIN-кодом во время перерыва.">💡 Kassir tanaffusga chiqqanda <b>Qulflash</b> tugmasini bossa, ekran PIN bilan himoyalanadi.</div>
+      </article>
+
+      <article id="step-2" class="step-card">
+        <div class="step-head"><span class="step-num">2</span><h2 data-uz="Kassa smenasini ochish" data-ru="Открытие кассовой смены">Kassa smenasini ochish</h2></div>
+        <p data-uz="Ish kuni boshlanishida kassir albatta kassa smenasini ochishi shart — smena ochilmasdan stol yoqilmaydi." data-ru="В начале рабочего дня кассир обязан открыть кассовую смену — без открытой смены столы не запускаются.">Ish kuni boshlanishida kassir albatta kassa smenasini ochishi shart — smena ochilmasdan stol yoqilmaydi.</p>
+        <ul>
+          <li data-uz="Yuqoridagi Smena ochish tugmasini (yoki menyudan Kassa smenasi) bosing." data-ru="Нажмите кнопку «Открыть смену» сверху (или «Кассовая смена» в меню).">Yuqoridagi <b>Smena ochish</b> tugmasini (yoki menyudan <b>Kassa smenasi</b>) bosing.</li>
+          <li data-uz="Kassadagi boshlang'ich naqd pul miqdorini kiriting (masalan: 200 000 so'm) va tasdiqlang." data-ru="Укажите начальную сумму наличных в кассе (например, 200 000 сум) и подтвердите.">Kassadagi boshlang'ich naqd pul miqdorini kiriting (masalan: <code class="kbd">200 000</code> so'm) va tasdiqlang.</li>
+          <li data-uz="Kun davomidagi mayda xarajatlar (choy, suv, xo'jalik) ham Kassa smenasi ichidagi Xarajat qo'shish orqali kiritiladi." data-ru="Мелкие расходы за день (чай, вода, хозтовары) вносятся через «Добавить расход» внутри смены.">Kun davomidagi mayda xarajatlar (choy, suv, xo'jalik) ham Kassa smenasi ichidagi <b>Xarajat qo'shish</b> orqali kiritiladi.</li>
+        </ul>
+      </article>
+
+      <article id="step-3" class="step-card">
+        <div class="step-head"><span class="step-num">3</span><h2 data-uz="Stollar, Tuya Wi-Fi chiroq va Partiyalar" data-ru="Столы, Wi-Fi свет Tuya и Партии">Stollar, Tuya Wi-Fi chiroq va Partiyalar</h2></div>
+        <ul>
+          <li data-uz="O'yinni boshlash: Bo'sh stolda Ochiq vaqt yoki 60 daq rejimini tanlab ▷ Boshlash tugmasini bosing. Tuya rele ulangan bo'lsa, stol chirog'i avtomatik yonadi." data-ru="Запуск игры: выберите «Открытое время» или «60 мин» на свободном столе и нажмите «▷ Старт». Свет Tuya включится автоматически."><b>O'yinni boshlash</b>: Bo'sh stolda <code class="kbd">Ochiq vaqt</code> yoki <code class="kbd">60 daq</code> rejimini tanlab <b>▷ Boshlash</b> tugmasini bosing. Tuya rele ulangan bo'lsa, stol chirog'i avtomatik yonadi.</li>
+          <li data-uz="Partiyalar hisobi: Band stolda 🎱 Partiya tugmasini bosib, har bir partiyada yutqazgan o'yinchi ismini kiriting. Tizim har kim necha partiya yutqazgani va qancha to'lashini alohida hisoblaydi." data-ru="Учёт партий: нажмите «🎱 Партия» на активном столе и отмечайте проигравшего игрока в каждой партии. Система отдельно посчитает сумму для каждого."><b>Partiyalar hisobi</b>: Band stolda <b>🎱 Partiya</b> tugmasini bosib, har bir partiyada yutqazgan o'yinchi ismini kiriting. Tizim har kim necha partiya yutqazgani va qancha to'lashini alohida hisoblaydi.</li>
+          <li data-uz="Stolni ko'chirish: Mijoz boshqa stolga o'tmoqchi bo'lsa Ko'chirish tugmasidan foydalaning — eski chiroq o'chib, yangi stol chirog'i yonadi." data-ru="Перенос стола: при переходе гостей нажмите «Перенос» — свет старого стола выключится, а нового включится."><b>Stolni ko'chirish</b>: Mijoz boshqa stolga o'tmoqchi bo'lsa <b>Ko'chirish</b> tugmasidan foydalaning — eski chiroq o'chib, yangi stol chirog'i yonadi.</li>
+        </ul>
+      </article>
+
+      <article id="step-4" class="step-card">
+        <div class="step-head"><span class="step-num">4</span><h2 data-uz="Bar va Ombor nazorati" data-ru="Бар и контроль склада">Bar va Ombor nazorati</h2></div>
+        <ul>
+          <li data-uz="Stolga bar qo'shish: Band stoldagi Bar tugmasini bosing, kategoriyadan mahsulot tanlang — summa avtomatik stol hisobiga qo'shiladi." data-ru="Заказ бара на стол: нажмите «Бар» на активном столе и выберите товары — сумма добавится в счёт стола."><b>Stolga bar qo'shish</b>: Band stoldagi <b>Bar</b> tugmasini bosing, kategoriyadan mahsulot tanlang — summa avtomatik stol hisobiga qo'shiladi.</li>
+          <li data-uz="Alohida bar savdosi: Stoldan tashqari mijozlarga chap menyudagi Bar bo'limi orqali sotish mumkin (telefonda qulay 2 ustunli ko'rinishda ochiladi)." data-ru="Отдельная продажа бара: используйте раздел «Бар» в меню для продаж без стола (на телефоне удобная сетка в 2 колонки)."><b>Alohida bar savdosi</b>: Stoldan tashqari mijozlarga menyudagi <b>Bar</b> bo'limi orqali sotish mumkin (telefonda 2 ustunli qulay ko'rinishda ochiladi).</li>
+          <li data-uz="Kam qolgan mahsulot: Zaxira minimal miqdordan kamaysa, mahsulot ustida sariq Kam ogohlantirishi ko'rinadi." data-ru="Остаток на складе: при снижении запаса ниже минимума на товаре появляется жёлтый значок «Мало»."><b>Kam qolgan mahsulot</b>: Zaxira minimal miqdordan kamaysa, mahsulot ustida sariq <code class="kbd">Kam</code> ogohlantirishi ko'rinadi.</li>
+        </ul>
+      </article>
+
+      <article id="step-5" class="step-card">
+        <div class="step-head"><span class="step-num">5</span><h2 data-uz="Hisob-kitob, VIP chegirma, Qarzdorlar va 80mm Chek" data-ru="Расчёт, VIP скидка, Должники и Чек 80мм">Hisob-kitob, VIP chegirma, Qarzdorlar va 80mm Chek</h2></div>
+        <ul>
+          <li data-uz="O'yinni yakunlash uchun ✓ Yopish tugmasini bosing. Chiroq avtomatik o'chadi." data-ru="Для завершения игры нажмите «✓ Закрыть». Свет выключится автоматически.">O'yinni yakunlash uchun <b>✓ Yopish</b> tugmasini bosing. Chiroq avtomatik o'chadi.</li>
+          <li data-uz="VIP chegirma: Agar mijoz VIP ro'yxatda bo'lsa, VIP mijoz ro'yxatidan tanlang — foizli chegirma (masalan -10%) stol haqidan avtomatik ayriladi." data-ru="VIP скидка: выберите клиента из списка VIP — скидка (например, -10%) автоматически вычтется из стоимости стола."><b>VIP chegirma</b>: Agar mijoz VIP ro'yxatda bo'lsa, <b>VIP mijoz</b> ro'yxatidan tanlang — foizli chegirma avtomatik ayriladi.</li>
+          <li data-uz="To'lov turlari: Naqd, Karta (Terminal), Click / Payme yoki Qarzga yozish. Qarzga yozilganda mijoz Qarzdorlar bo'limiga tushadi." data-ru="Способы оплаты: Наличные, Карта, Click / Payme или Долг. Долги фиксируются в разделе «Должники»."><b>To'lov turlari</b>: Naqd, Karta, Click / Payme yoki Qarzga yozish. Qarzga yozilganda mijoz <b>Qarzdorlar</b> bo'limiga tushadi.</li>
+          <li data-uz="Chek chiqarish: Yakunlash bosilishi bilan 80mm yoki 58mm termal chek oynasi ochiladi." data-ru="Печать чека: после завершения открывается готовый чек 80мм или 58мм."><b>Chek chiqarish</b>: Yakunlash bosilishi bilan <code class="kbd">80mm</code> yoki <code class="kbd">58mm</code> chek oynasi ochiladi.</li>
+        </ul>
+      </article>
+
+      <article id="step-6" class="step-card">
+        <div class="step-head"><span class="step-num">6</span><h2 data-uz="Smenani yopish va Telegram hisobot" data-ru="Закрытие смены и отчёт в Telegram">Smenani yopish va Telegram hisobot</h2></div>
+        <p data-uz="Smenani yopishdan oldin barcha faol o'yinlar yakunlangan bo'lishi kerak." data-ru="Перед закрытием смены все активные столы должны быть закрыты.">Smenani yopishdan oldin barcha faol o'yinlar yakunlangan bo'lishi kerak.</p>
+        <ul>
+          <li data-uz="Kassa smenasi oynasida Smenani yopish tugmasini bosing va kassada haqiqiy sanalgan naqd pulni kiriting." data-ru="Откройте «Кассовая смена», нажмите «Закрыть смену» и введите фактическую сумму наличных."><b>Kassa smenasi</b> oynasida <b>Smenani yopish</b> tugmasini bosing va kassada haqiqiy sanalgan naqd pulni kiriting.</li>
+          <li data-uz="Tizim kutilgan kassa bilan farqni hisoblaydi va Telegram bot orqali klub egasiga to'liq hisobot yuboradi." data-ru="Система посчитает разницу с ожидаемой кассой и автоматически отправит отчёт владельцу в Telegram.">Tizim kutilgan kassa bilan farqni hisoblaydi va Telegram bot orqali klub egasiga to'liq hisobot yuboradi.</li>
+        </ul>
+      </article>
+
+      <article id="step-7" class="step-card">
+        <div class="step-head"><span class="step-num">7</span><h2 data-uz="Administrator sozlamalari" data-ru="Настройки администратора">Administrator sozlamalari</h2></div>
+        <ul>
+          <li data-uz="Tariflar & Stollar: Kun/tun tariflari va stol turlarini (Rus, VIP, Snuker, Pul) qo'shish va tahrirlash." data-ru="Тарифы и столы: настройка дневных/ночных тарифов и добавление столов."><b>Tariflar & Stollar</b>: Kun/tun tariflari va stol turlarini qo'shish va tahrirlash.</li>
+          <li data-uz="Chiroq & Rele: Har bir stolga Tuya Device ID biriktirish va ulanishni sinash." data-ru="Свет и реле: привязка Tuya Device ID к каждому столу и тест включения."><b>Chiroq & Rele</b>: Har bir stolga Tuya Device ID biriktirish va ulanishni sinash.</li>
+          <li data-uz="Bar & Ombor: Mahsulotlarga tannarx, sotuv narxi, minimal zaxira kiritish va kirim-chiqim yuritish." data-ru="Бар и склад: управление себестоимостью, ценами, минимальным остатком и приходом/расходом."><b>Bar & Ombor</b>: Tannarx, sotuv narxi, minimal zaxira kiritish va kirim-chiqim yuritish.</li>
+          <li data-uz="VIP Mijozlar: Doimiy mijozlarga foizli chegirma kartalari ochish." data-ru="VIP клиенты: создание скидочных карт для постоянных гостей."><b>VIP Mijozlar</b>: Doimiy mijozlarga foizli chegirma kartalari ochish.</li>
+          <li data-uz="Obuna & To'lov: Klub obunasini Tezcheck / Click / Payme orqali uzaytirish." data-ru="Подписка и оплата: продление подписки клуба через Tezcheck / Click / Payme."><b>Obuna & To'lov</b>: Klub obunasini Tezcheck / Click / Payme orqali uzaytirish.</li>
+        </ul>
+      </article>
+    </main>
+  </div>
+
+  <footer>
+    <div class="wrap">
+      © 2026 SAMR — Smart Avtomatlashtirish — Mukammal Rivojlanish ·
+      <a href="/" style="color:var(--brass-bright);text-decoration:underline;">samr.uz</a> ·
+      <a href="https://biliard.samr.uz" style="color:var(--brass-bright);text-decoration:underline;">biliard.samr.uz</a>
+    </div>
+  </footer>
+
+  <script>
+    function setLang(lang) {
+      document.documentElement.lang = lang;
+      localStorage.setItem('samr_lang', lang);
+      document.querySelectorAll('.lang-btn').forEach(b => b.classList.toggle('active', b.dataset.lang === lang));
+      document.title = lang === 'ru'
+        ? 'SAMR Biliard — Руководство пользователя | samr.uz'
+        : "SAMR Biliard — Foydalanish Qo'llanmasi | samr.uz";
+      document.querySelectorAll('[data-' + lang + ']').forEach(el => {
+        el.textContent = el.getAttribute('data-' + lang);
+      });
+    }
+    const saved = localStorage.getItem('samr_lang');
+    if (saved === 'ru' || saved === 'uz') setLang(saved);
+  </script>
+</body>
+</html>

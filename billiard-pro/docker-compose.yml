@@ -1,0 +1,24 @@
+services:
+  db:
+    image: postgres:16-alpine
+    restart: always
+    environment:
+      POSTGRES_DB: billiard_pro
+      POSTGRES_USER: billiard
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-change_this_strong_password}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+
+  web:
+    build: .
+    restart: always
+    depends_on:
+      - db
+    ports:
+      - "8000:8000"
+    environment:
+      DATABASE_URL: postgresql://billiard:${POSTGRES_PASSWORD:-change_this_strong_password}@db:5432/billiard_pro
+      SECRET_KEY: ${SECRET_KEY:-please-set-a-long-random-secret-key}
+
+volumes:
+  pgdata:

@@ -1,0 +1,24 @@
+# Secrets & env
+.env
+.secret_key
+*.db
+*.sqlite
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Flutter / Dart
+.dart_tool/
+build/
+.flutter-plugins
+.flutter-plugins-dependencies
+.packages
+
+# IDE / OS
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
