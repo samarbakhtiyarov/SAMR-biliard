@@ -2451,6 +2451,160 @@ function setArchiveSection(sec) {
   document.querySelectorAll('[data-arch]').forEach((b) => b.classList.toggle('active', b.dataset.arch === sec));
   loadArchive();
 }
+function groupBarSummary(raw) {
+  if (!raw || raw === '—') return '—';
+  const counts = {};
+  raw.split(',').forEach((part) => {
+    const trimmed = part.trim();
+    if (!trimmed) return;
+    const m = trimmed.match(/^(.*?)\s+x(\d+)$/i);
+    if (m) {
+      const name = m[1].trim();
+      counts[name] = (counts[name] || 0) + parseInt(m[2], 10);
+    } else {
+      counts[trimmed] = (counts[trimmed] || 0) + 1;
+    }
+  });
+  const res = Object.entries(counts).map(([k, v]) => `${k} x${v}`).join(', ');
+  return res || raw;
+}
+
+function ensureArchiveQuickBar() {
+  const summaryEl = document.getElementById('archive-summary');
+  if (!summaryEl || document.getElementById('arch-quick-bar')) return;
+  const bar = document.createElement('div');
+  bar.id = 'arch-quick-bar';
+  bar.style.cssText = 'display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px;';
+  bar.innerHTML = `
+    <input id="arch-q-search" type="search" placeholder="${L("Qidirish: stol, kassir, bar, #ID...", "Поиск: стол, кассир, бар, #ID...")}" style="flex:1;min-width:200px;padding:8px 12px;border-radius:10px;border:1px solid var(--border);background:var(--surface);color:var(--text);font-size:13px;" oninput="renderArchiveSessionsFiltered()" />
+    <select id="arch-q-pay" style="padding:8px 10px;border-radius:10px;border:1px solid var(--border);background:var(--surface);color:var(--text);font-size:13px;" onchange="renderArchiveSessionsFiltered()">
+      <option value="">${L("Barcha to'lovlar", "Все оплаты")}</option>
+      <option value="cash">${L("Naqd", "Наличные")}</option>
+      <option value="card">${L("Karta", "Карта")}</option>
+      <option value="debt">${L("Qarz", "Долг")}</option>
+      <option value="cancelled">${L("Bekor qilingan", "Отменено")}</option>
+    </select>
+    <select id="arch-q-sort" style="padding:8px 10px;border-radius:10px;border:1px solid var(--border);background:var(--surface);color:var(--text);font-size:13px;" onchange="renderArchiveSessionsFiltered()">
+      <option value="newest">${L("Yangi → Eski", "Новые → Старые")}</option>
+      <option value="amount_desc">${L("Summa: Katta → Kichik", "Сумма: По убыванию")}</option>
+      <option value="amount_asc">${L("Summa: Kichik → Katta", "Сумма: По возрастанию")}</option>
+      <option value="dur_desc">${L("Vaqt: Ko'p → Kam", "Время: По убыванию")}</option>
+    </select>
+    <button type="button" class="btn btn-outline btn-sm" onclick="exportFilteredSessionsCsv()">📥 Excel (CSV)</button>
+  `;
+  summaryEl.parentNode.insertBefore(bar, summaryEl);
+}
+
+function exportFilteredSessionsCsv() {
+  const rows = window._archSessions || [];
+  if (!rows.length) return;
+  const header = ['ID', 'Stol', 'Kassir', 'Boshlangan', 'Tugagan', 'Daqiqa', 'Stol haqi', 'Bar', 'Bar tarkibi', 'Jami', 'Tolov'];
+  const lines = [header.join(',')];
+  rows.forEach((s) => {
+    const vals = [
+      s.id,
+      `"${String(s.table_name || '').replace(/"/g, '""')}"`,
+      `"${String(s.started_by || '').replace(/"/g, '""')}"`,
+      `"${s.started_at || ''}"`,
+      `"${s.ended_at || ''}"`,
+      s.duration_minutes || 0,
+      s.table_amount || 0,
+      s.bar_amount || 0,
+      `"${groupBarSummary(s.bar_summary).replace(/"/g, '""')}"`,
+      s.total_amount || 0,
+      s.payment_method || '',
+    ];
+    lines.push(vals.join(','));
+  });
+  const blob = new Blob(['\uFEFF' + lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `arxiv_${new Date().toISOString().slice(0, 10)}.csv`;
+  a.click();
+}
+
+function renderArchiveSessionsFiltered() {
+  const allRows = window._archSessionsAll || [];
+  const q = (document.getElementById('arch-q-search')?.value || '').trim().toLowerCase();
+  const pay = document.getElementById('arch-q-pay')?.value || '';
+  const sort = document.getElementById('arch-q-sort')?.value || 'newest';
+  let rows = allRows.filter((s) => {
+    const isCancelled = s.status === 'cancelled' || s.payment_method === 'cancelled';
+    if (pay === 'cancelled' && !isCancelled) return false;
+    if (pay && pay !== 'cancelled' && (isCancelled || s.payment_method !== pay)) return false;
+    if (q) {
+      const hay = `#${s.id} ${s.table_name} ${s.started_by} ${s.bar_summary} ${s.notes || ''}`.toLowerCase();
+      if (!hay.includes(q)) return false;
+    }
+    return true;
+  });
+  if (sort === 'amount_desc') rows = [...rows].sort((a, b) => b.total_amount - a.total_amount);
+  else if (sort === 'amount_asc') rows = [...rows].sort((a, b) => a.total_amount - b.total_amount);
+  else if (sort === 'dur_desc') rows = [...rows].sort((a, b) => b.duration_minutes - a.duration_minutes);
+
+  window._archSessions = rows;
+  const activeRows = rows.filter((r) => r.status !== 'cancelled' && r.payment_method !== 'cancelled');
+  const cancelledCount = rows.length - activeRows.length;
+  const tSum = activeRows.reduce((a, r) => a + r.table_amount, 0);
+  const bSum = activeRows.reduce((a, r) => a + r.bar_amount, 0);
+  const totSum = activeRows.reduce((a, r) => a + r.total_amount, 0);
+  const summaryEl = document.getElementById('archive-summary');
+  if (summaryEl) {
+    summaryEl.innerHTML = `
+      <div class="stat-card"><div class="stat-icon slate">🎱</div><div><div class="stat-label">${L("O'yinlar soni", "Кол-во игр")}</div><div class="stat-value">${L(`${activeRows.length} ta`, `${activeRows.length}`)}</div>${cancelledCount ? `<div class="stat-sub" style="color:#fca5a5;">${L(`${cancelledCount} ta bekor`, `${cancelledCount} отмен.`)}</div>` : ''}</div></div>
+      <div class="stat-card"><div class="stat-icon slate">⏱</div><div><div class="stat-label">${L("Stol haqi", "За стол")}</div><div class="stat-value">${fmtNum(tSum)}</div><div class="stat-sub">${L("so'm", "сум")}</div></div></div>
+      <div class="stat-card"><div class="stat-icon slate">🍹</div><div><div class="stat-label">${L("Bar tushumi", "Выручка бара")}</div><div class="stat-value">${fmtNum(bSum)}</div><div class="stat-sub">${L("so'm", "сум")}</div></div></div>
+      <div class="stat-card"><div class="stat-icon green">💰</div><div><div class="stat-label">${L("Jami summa", "Итого сумма")}</div><div class="stat-value green">${fmtNum(totSum)}</div><div class="stat-sub">${L("so'm", "сум")}</div></div></div>
+    `;
+  }
+  const barTotals = {};
+  rows.forEach((s) => {
+    if (s.status === 'cancelled' || s.payment_method === 'cancelled') return;
+    if (!s.bar_summary || s.bar_summary === '—') return;
+    s.bar_summary.split(',').forEach((part) => {
+      const trimmed = part.trim();
+      if (!trimmed) return;
+      const m = trimmed.match(/^(.*?)\s+x(\d+)$/i);
+      if (m) {
+        const name = m[1].trim();
+        barTotals[name] = (barTotals[name] || 0) + parseInt(m[2], 10);
+      } else {
+        barTotals[trimmed] = (barTotals[trimmed] || 0) + 1;
+      }
+    });
+  });
+  let barTotalsEl = document.getElementById('arch-bar-totals');
+  if (!barTotalsEl) {
+    barTotalsEl = document.createElement('div');
+    barTotalsEl.id = 'arch-bar-totals';
+    barTotalsEl.style.cssText = 'display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px;font-size:12px;';
+    const barEl = document.getElementById('arch-quick-bar');
+    if (barEl) barEl.after(barTotalsEl);
+  }
+  const barEntries = Object.entries(barTotals).sort((a, b) => b[1] - a[1]);
+  barTotalsEl.innerHTML = barEntries.length
+    ? barEntries.map(([n, c]) => `<span style="background:var(--surface);border:1px solid var(--border);padding:3px 9px;border-radius:99px;">🍹 <b>${esc(n)}</b>: ${c} ta</span>`).join('')
+    : '';
+  const tbody = document.getElementById('archive-tbody');
+  tbody.innerHTML = rows.length ? rows.map((s, idx) => {
+    const isCancelled = s.status === 'cancelled' || s.payment_method === 'cancelled';
+    const barNice = groupBarSummary(s.bar_summary);
+    return `
+      <tr>
+        <td>#${s.id}</td>
+        <td><b>${esc(s.table_name)}</b><div style="font-size:11px;color:var(--muted);">${esc(s.started_by)}</div></td>
+        <td class="nowrap">${fmtTimeSpan(s.started_at, s.ended_at)}</td>
+        <td class="nowrap">${s.duration_minutes} ${L("daq", "мин")}</td>
+        <td class="nowrap">${isCancelled ? `<span style="text-decoration:line-through;opacity:0.55;">${fmt(s.table_amount)}</span>` : fmt(s.table_amount)}</td>
+        <td><b>${fmt(s.bar_amount)}</b>${barNice !== '—' ? `<div style="font-size:11px;color:var(--muted);">${esc(barNice)}</div>` : ''}</td>
+        <td class="nowrap"><b>${fmt(s.total_amount)}</b></td>
+        <td>${fmtPayBadge(s.payment_method)}${isCancelled && s.notes ? `<div style="font-size:11px;color:#fca5a5;margin-top:3px;max-width:200px;line-height:1.35;">${esc(s.notes)}</div>` : ''}</td>
+        <td><button class="btn btn-outline btn-sm" onclick="openArchiveSessionReceipt(${idx})">${L("Chek", "Чек")}</button></td>
+      </tr>
+    `;
+  }).join('') : `<tr><td colspan="9" style="color:var(--muted);">${L("Ma'lumot topilmadi", "Данные не найдены")}</td></tr>`;
+}
+
 async function loadArchive() {
   const isAdmin = state.user && state.user.role === 'admin';
   const tblSel = document.getElementById('arch-table');
@@ -2487,23 +2641,10 @@ async function loadArchive() {
       <div class="stat-card"><div class="stat-icon slate">🍹</div><div><div class="stat-label">${L("Bar tushumi", "Выручка бара")}</div><div class="stat-value">${fmtNum(bSum)}</div><div class="stat-sub">${L("so'm", "сум")}</div></div></div>
       <div class="stat-card"><div class="stat-icon green">💰</div><div><div class="stat-label">${L("Jami summa", "Итого сумма")}</div><div class="stat-value green">${fmtNum(totSum)}</div><div class="stat-sub">${L("so'm", "сум")}</div></div></div>
     `;
-    window._archSessions = rows;
+    window._archSessionsAll = rows;
+    ensureArchiveQuickBar();
     thead.innerHTML = `<tr><th>#</th><th>${L("Stol", "Стол")}</th><th>${L("Sana va vaqt", "Дата и время")}</th><th>${L("Davomiyligi", "Длит.")}</th><th>${L("Stol haqi", "За стол")}</th><th>${L("Bar", "Бар")}</th><th>${L("Jami", "Итого")}</th><th>${L("To'lov", "Оплата")}</th><th>${L("Chek", "Чек")}</th></tr>`;
-    tbody.innerHTML = rows.length ? rows.map((s, idx) => {
-      const isCancelled = s.status === 'cancelled' || s.payment_method === 'cancelled';
-      return `
-      <tr>
-        <td>#${s.id}</td>
-        <td><b>${esc(s.table_name)}</b><div style="font-size:11px;color:var(--muted);">${esc(s.started_by)}</div></td>
-        <td class="nowrap">${fmtTimeSpan(s.started_at, s.ended_at)}</td>
-        <td class="nowrap">${s.duration_minutes} ${L("daq", "мин")}</td>
-        <td class="nowrap">${isCancelled ? `<span style="text-decoration:line-through;opacity:0.55;">${fmt(s.table_amount)}</span>` : fmt(s.table_amount)}</td>
-        <td><b>${fmt(s.bar_amount)}</b>${s.bar_summary !== '—' ? `<div style="font-size:11px;color:var(--muted);">${esc(s.bar_summary)}</div>` : ''}</td>
-        <td class="nowrap"><b>${fmt(s.total_amount)}</b></td>
-        <td>${fmtPayBadge(s.payment_method)}${isCancelled && s.notes ? `<div style="font-size:11px;color:#fca5a5;margin-top:3px;max-width:200px;line-height:1.35;">${esc(s.notes)}</div>` : ''}</td>
-        <td><button class="btn btn-outline btn-sm" onclick="openArchiveSessionReceipt(${idx})">${L("Chek", "Чек")}</button></td>
-      </tr>
-    `; }).join('') : `<tr><td colspan="9" style="color:var(--muted);">${L("Ma'lumot topilmadi", "Данные не найдены")}</td></tr>`;
+    renderArchiveSessionsFiltered();
   } else if (sec === 'bar') {
     const rows = await api(`/api/archive/bar-sales${qs}`);
     const totSum = rows.reduce((a, r) => a + r.total_amount, 0);
