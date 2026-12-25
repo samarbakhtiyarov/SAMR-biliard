@@ -770,11 +770,13 @@ button, .btn, .mode-pill, .nav-item, .mbn-item { touch-action: manipulation; }
   align-items: center;
   font-size: 16px;
   font-weight: 800;
-  padding: 8px 10px;
-  margin: 6px 0;
-  background: #eef2f6;
-  border-radius: 6px;
-  color: #0f172a;
+  padding: 9px 12px;
+  margin: 8px 0;
+  background: #111827;
+  color: #ffffff;
+  border-radius: 8px;
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
 }
 .receipt-foot { text-align: center; border-top: 1.5px dashed #6b7280; padding-top: 10px; margin-top: 10px; font-size: 11px; color: #4b5563; }
 

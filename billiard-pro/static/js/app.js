@@ -1658,7 +1658,10 @@ function showZReportReceipt(s) {
     <div class="receipt-row"><span>${L("Kutilayotgan naqd:", "Ожидаемая нал.:")}</span><span>${fmt(s.expected_cash)}</span></div>
     <div class="receipt-row"><span>${L("Haqiqiy naqd:", "Фактическая нал.:")}</span><b>${fmt(s.closing_cash || 0)}</b></div>
     <div class="receipt-total"><span>${L("KASSA FARQI:", "РАЗНИЦА КАССЫ:")}</span><span>${diffSign}${fmt(diff)}</span></div>
-    <div class="receipt-foot">${cfg.paper_width || '80mm'} · SAMR Biliard · samr.uz</div>
+    <div class="receipt-foot">
+      <div>${cfg.paper_width || '80mm'} · <b>SAMR Biliard</b> · samr.uz</div>
+      <img src="https://api.qrserver.com/v1/create-qr-code/?size=84x84&data=https://samr.uz" alt="samr.uz" style="width:72px;height:72px;margin:8px auto 0;display:block;border-radius:4px;" />
+    </div>
   `;
   openModal('modal-receipt');
 }
