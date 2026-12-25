@@ -821,9 +821,8 @@ function renderTables() {
           <button class="btn btn-outline btn-sm" onclick="openBarOrderModal(${t.id})">🍸 ${L('Bar', 'Бар')}</button>
           <button class="btn btn-danger-soft btn-sm" onclick="openCheckoutModal(${t.id})">${L("✓ Yopish", "✓ Закрыть")}</button>
           <button class="btn btn-outline btn-sm card-more-btn" style="flex:0 0 38px;" onclick="toggleTableMenu(${t.id}, event)" title="${L('Boshqa amallar', 'Ещё')}">⋮</button>
-          <div id="table-menu-${t.id}" class="card-more-menu hidden" style="position:absolute;right:0;bottom:48px;background:#0e1814;border:1px solid rgba(255,255,255,0.14);border-radius:10px;padding:6px;min-width:150px;z-index:30;box-shadow:0 12px 28px rgba(0,0,0,0.5);display:flex;flex-direction:column;gap:4px;">
-            <button class="btn btn-outline btn-sm" style="height:34px;flex-direction:row;justify-content:flex-start;padding:0 10px;" onclick="openTransferModal(${t.id})">⇄ ${L("Ko'chirish", "Перенос")}</button>
-            <button class="btn btn-outline btn-sm" style="height:34px;flex-direction:row;justify-content:flex-start;padding:0 10px;" onclick="openCheckoutModal(${t.id})">🧾 ${L("Chek / To'lov", "Чек / Оплата")}</button>
+          <div id="table-menu-${t.id}" class="card-more-menu hidden" style="position:absolute;right:0;bottom:60px;background:#0e1814;border:1px solid rgba(255,255,255,0.16);border-radius:10px;padding:6px;min-width:145px;z-index:30;box-shadow:0 12px 28px rgba(0,0,0,0.55);display:flex;flex-direction:column;gap:4px;">
+            <button class="btn btn-outline btn-sm" style="height:36px;border-radius:8px;border:none;background:rgba(255,255,255,0.05);flex-direction:row;justify-content:flex-start;padding:0 12px;width:100%;" onclick="openTransferModal(${t.id})">⇄ ${L("Ko'chirish", "Перенос")}</button>
           </div>
         </div>
       `;
