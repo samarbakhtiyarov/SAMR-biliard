@@ -193,8 +193,7 @@ def set_table_light(
     cfg_snap = SimpleNamespace(
         access_id=tuya_cfg.access_id,
         access_secret=tuya_cfg.access_secret,
-        endpoint=getattr(tuya_cfg, "endpoint", "https://openapi.tuyaeu.com"),
-        region=getattr(tuya_cfg, "region", "eu"),
+        region_url=tuya_cfg.region_url,
     ) if tuya_cfg else None
     t_ip = table.tuya_local_ip
     t_key = table.tuya_local_key
