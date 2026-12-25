@@ -6,6 +6,7 @@ logger = logging.getLogger("samr.main")
 from datetime import datetime, timedelta
 from pathlib import Path
 from fastapi import FastAPI, Request
+from fastapi.responses import JSONResponse
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import FileResponse
