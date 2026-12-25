@@ -2405,7 +2405,11 @@ function showReceipt(r, forceNoAutoPrint = false) {
     <div class="receipt-divider"></div>
     <div class="receipt-total"><span>${L("JAMI:", "ИТОГО:")}</span><span>${fmt(r.total_amount)}</span></div>
     <div class="receipt-row"><span>${L("To'lov turi:", "Способ оплаты:")}</span><b>${payText[r.payment_method] || esc(r.payment_method)}</b></div>
-    <div class="receipt-foot">${esc(cfg.footer_text || L('Tashrifingiz uchun rahmat!', 'Спасибо за визит!'))}<br/>${cfg.paper_width || '80mm'} · SAMR Biliard · samr.uz</div>
+    <div class="receipt-foot">
+      <div>${esc(cfg.footer_text || L('Tashrifingiz uchun rahmat!', 'Спасибо за визит!'))}</div>
+      <div style="margin-top:2px;">${cfg.paper_width || '80mm'} · <b>SAMR Biliard</b> · samr.uz</div>
+      <img src="https://api.qrserver.com/v1/create-qr-code/?size=84x84&data=https://samr.uz" alt="samr.uz" style="width:72px;height:72px;margin:8px auto 0;display:block;border-radius:4px;" />
+    </div>
   `;
   openModal('modal-receipt');
   if (cfg.auto_print && !forceNoAutoPrint) {
