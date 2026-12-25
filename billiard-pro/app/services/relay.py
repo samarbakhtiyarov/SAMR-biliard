@@ -188,21 +188,34 @@ def set_table_light(
     has_local = bool(table.tuya_local_ip and table.tuya_local_key and table.tuya_device_id)
     has_cloud = bool(table.tuya_device_id and tuya_cfg and tuya_cfg.is_enabled and tuya_cfg.access_id and tuya_cfg.access_secret)
 
+    # Snapshot plain values so background thread never touches detached ORM objects
+    from types import SimpleNamespace
+    cfg_snap = SimpleNamespace(
+        access_id=tuya_cfg.access_id,
+        access_secret=tuya_cfg.access_secret,
+        region=tuya_cfg.region,
+    ) if tuya_cfg else None
+    t_ip = table.tuya_local_ip
+    t_key = table.tuya_local_key
+    t_dev = table.tuya_device_id
+    t_sw = table.tuya_switch_code
+    t_url = table.relay_url
+    t_id = table.id
+    t_ch = table.relay_channel
+
     def _run_hw() -> Tuple[bool, str]:
         if has_local:
-            ok, msg = _send_tuya_local_command(
-                table.tuya_local_ip, table.tuya_device_id, table.tuya_local_key, table.tuya_switch_code, turn_on
-            )
+            ok, msg = _send_tuya_local_command(t_ip, t_dev, t_key, t_sw, turn_on)
             if not ok and has_cloud:
-                return _send_tuya_command(tuya_cfg, table.tuya_device_id, table.tuya_switch_code, turn_on)
+                return _send_tuya_command(cfg_snap, t_dev, t_sw, turn_on)
             return ok, msg
         if has_cloud:
-            return _send_tuya_command(tuya_cfg, table.tuya_device_id, table.tuya_switch_code, turn_on)
-        if table.relay_url:
+            return _send_tuya_command(cfg_snap, t_dev, t_sw, turn_on)
+        if t_url:
             try:
-                payload = {"table_id": table.id, "channel": table.relay_channel, "state": action}
+                payload = {"table_id": t_id, "channel": t_ch, "state": action}
                 with httpx.Client(timeout=settings.relay_timeout_seconds) as client:
-                    resp = client.post(table.relay_url, json=payload)
+                    resp = client.post(t_url, json=payload)
                     if 200 <= resp.status_code < 300:
                         return True, f"Rele HTTP {resp.status_code}: chiroq {action}"
                     return False, f"Rele xatoligi HTTP {resp.status_code}"

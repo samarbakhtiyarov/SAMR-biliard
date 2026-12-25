@@ -432,8 +432,8 @@ button, .btn, .mode-pill, .nav-item, .mbn-item { touch-action: manipulation; }
 /* Tables Grid */
 .tables-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(265px, 1fr));
-  gap: 13px;
+  grid-template-columns: repeat(auto-fill, minmax(295px, 1fr));
+  gap: 16px;
 }
 .billiard-card {
   background: linear-gradient(165deg, rgba(16, 28, 23, 0.94) 0%, rgba(10, 18, 15, 0.96) 100%);
@@ -604,8 +604,21 @@ button, .btn, .mode-pill, .nav-item, .mbn-item { touch-action: manipulation; }
 .light-line.on { color: #d8c88a; }
 .light-line.on .ldot { background: var(--amber); box-shadow: 0 0 8px var(--amber); }
 
-.card-actions { display: flex; gap: 6px; margin-top: auto; padding-top: 4px; }
-.card-actions .btn { flex: 1; padding: 7.5px 6px; font-size: 12px; }
+.card-actions { display: flex; gap: 8px; margin-top: auto; padding-top: 6px; }
+.card-actions .btn {
+  flex: 1;
+  height: 54px;
+  padding: 6px 4px;
+  font-size: 11.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  border-radius: 12px;
+}
 .mode-pill {
   background: rgba(21, 33, 28, 0.8);
   border: 1px solid var(--border);

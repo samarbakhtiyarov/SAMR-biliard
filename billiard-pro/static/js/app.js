@@ -816,11 +816,15 @@ function renderTables() {
         </div>
       `;
       footerHtml = isAdmin ? '' : `
-        <div class="card-actions">
+        <div class="card-actions" style="position:relative;">
           <button class="btn btn-outline btn-sm" onclick="openLossesModal(${t.id})" title="${L('Yutqazganlar hisobi', 'Учёт проигравших')}">🎱 ${L('Partiya', 'Партия')}</button>
-          <button class="btn btn-outline btn-sm" onclick="openBarOrderModal(${t.id})">${L('Bar', 'Бар')}</button>
-          <button class="btn btn-outline btn-sm" onclick="openTransferModal(${t.id})">${L("Ko'chirish", "Перенос")}</button>
+          <button class="btn btn-outline btn-sm" onclick="openBarOrderModal(${t.id})">🍸 ${L('Bar', 'Бар')}</button>
           <button class="btn btn-danger-soft btn-sm" onclick="openCheckoutModal(${t.id})">${L("✓ Yopish", "✓ Закрыть")}</button>
+          <button class="btn btn-outline btn-sm card-more-btn" style="flex:0 0 38px;" onclick="toggleTableMenu(${t.id}, event)" title="${L('Boshqa amallar', 'Ещё')}">⋮</button>
+          <div id="table-menu-${t.id}" class="card-more-menu hidden" style="position:absolute;right:0;bottom:48px;background:#0e1814;border:1px solid rgba(255,255,255,0.14);border-radius:10px;padding:6px;min-width:150px;z-index:30;box-shadow:0 12px 28px rgba(0,0,0,0.5);display:flex;flex-direction:column;gap:4px;">
+            <button class="btn btn-outline btn-sm" style="height:34px;flex-direction:row;justify-content:flex-start;padding:0 10px;" onclick="openTransferModal(${t.id})">⇄ ${L("Ko'chirish", "Перенос")}</button>
+            <button class="btn btn-outline btn-sm" style="height:34px;flex-direction:row;justify-content:flex-start;padding:0 10px;" onclick="openCheckoutModal(${t.id})">🧾 ${L("Chek / To'lov", "Чек / Оплата")}</button>
+          </div>
         </div>
       `;
     } else {
@@ -1483,6 +1487,18 @@ document.getElementById('checkout-form').addEventListener('submit', async (e) =>
 });
 
 // Transfer (Cashier)
+function toggleTableMenu(id, ev) {
+  if (ev) ev.stopPropagation();
+  document.querySelectorAll('.card-more-menu').forEach((m) => {
+    if (m.id !== `table-menu-${id}`) m.classList.add('hidden');
+  });
+  const el = document.getElementById(`table-menu-${id}`);
+  if (el) el.classList.toggle('hidden');
+}
+document.addEventListener('click', () => {
+  document.querySelectorAll('.card-more-menu').forEach((m) => m.classList.add('hidden'));
+});
+
 function openTransferModal(tableId) {
   const others = state.tables.filter((t) => t.id !== tableId && t.status !== 'maintenance');
   if (!others.length) return showToast("Ko'chirish yoki birlashtirish uchun boshqa stol yo'q");
