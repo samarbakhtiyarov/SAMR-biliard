@@ -2380,7 +2380,8 @@ function showReceipt(r, forceNoAutoPrint = false) {
   if (r.bar_amount > 0) {
     linesHtml += `<div class="receipt-row"><span>${L("Bar:", "Бар:")}</span><span>${fmt(r.bar_amount)}</span></div>`;
     if (r.bar_summary && r.bar_summary !== '—') {
-      linesHtml += `<div style="font-size:11px;color:#4b5563;padding-left:6px;">${esc(r.bar_summary)}</div>`;
+      const groupedBar = groupBarSummary(r.bar_summary).split(',').map((item) => item.trim()).filter(Boolean);
+      linesHtml += groupedBar.map((item) => `<div style="font-size:11.5px;color:#374151;padding-left:8px;line-height:1.4;">• ${esc(item)}</div>`).join('');
     }
   }
   const rSplit = calcLossSummary(r.losses || []);
