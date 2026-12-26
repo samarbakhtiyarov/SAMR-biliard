@@ -1,5 +1,5 @@
 import base64
-from datetime import datetime
+from datetime import datetime, timedelta
 import hashlib
 import hmac
 import json
@@ -96,7 +96,7 @@ def _load_and_verify_user(authorization: Optional[str], db: Session, allow_expir
                 status_code=status.HTTP_403_FORBIDDEN,
                 detail="Ushbu klub bloklangan. Administratorga murojaat qiling",
             )
-        if not allow_expired and user.club.subscription_until < datetime.now():
+        if not allow_expired and (user.club.subscription_until + timedelta(days=3)) < datetime.now():
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN,
                 detail="Klubning obuna muddati tugagan. To'lov qiling",

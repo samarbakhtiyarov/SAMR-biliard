@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import datetime, timedelta
 from typing import List, Optional
 from fastapi import APIRouter, Depends, HTTPException, Request, status
 from pydantic import BaseModel, Field
@@ -52,6 +52,7 @@ def serialize_user(user: User) -> dict:
         "role": user.role,
         "is_active": user.is_active,
         "has_pin": bool(user.pin_hash),
+        "subscription_until": user.club.subscription_until.isoformat() if user.club else None,
         "subscription_expired": bool(user.club and user.club.subscription_until < datetime.now()),
         "subscription_days_left": (
             max(0, (user.club.subscription_until - datetime.now()).days)
@@ -86,7 +87,7 @@ def login(data: LoginRequest, request: Request, db: Session = Depends(get_db)):
             .filter(User.club_id == club.id, User.username == data.username.strip(), User.is_active == True)
             .first()
         )
-        if club.subscription_until < datetime.now() and (not user or user.role != "admin"):
+        if (club.subscription_until + timedelta(days=3)) < datetime.now() and (not user or user.role != "admin"):
             raise HTTPException(status_code=403, detail="Ushbu klubning obuna muddati tugagan. Administrator to'lov qilishi kerak")
 
     if not user or not verify_password(data.password, user.password_hash):
@@ -126,7 +127,7 @@ def pin_login(data: PinLoginRequest, request: Request, db: Session = Depends(get
     if not pin.isdigit():
         raise HTTPException(status_code=400, detail="PIN kod faqat raqamlardan iborat bo'lishi kerak")
 
-    if code == "00000":
+    if code.lower() == "samar":
         raise HTTPException(
             status_code=403,
             detail="Admin va SuperAdmin xavfsizlik uchun faqat Login va Parol orqali kiradi",
@@ -137,7 +138,7 @@ def pin_login(data: PinLoginRequest, request: Request, db: Session = Depends(get
             raise HTTPException(status_code=404, detail="Bunday 5 xonali ID li klub topilmadi")
         if not club.is_active:
             raise HTTPException(status_code=403, detail="Ushbu klub bloklangan")
-        if club.subscription_until < datetime.now():
+        if (club.subscription_until + timedelta(days=3)) < datetime.now():
             raise HTTPException(status_code=403, detail="Ushbu klubning obuna muddati tugagan")
         candidates = (
             db.query(User)
