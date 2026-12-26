@@ -5,7 +5,7 @@ from contextlib import asynccontextmanager
 logger = logging.getLogger("samr.main")
 from datetime import datetime, timedelta
 from pathlib import Path
-from fastapi import FastAPI, Request
+from fastapi import Depends, FastAPI, File, Form, HTTPException, Request, UploadFile
 from fastapi.responses import JSONResponse
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.gzip import GZipMiddleware
@@ -13,7 +13,7 @@ from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-from app.auth import hash_password
+from app.auth import hash_password, require_superadmin
 from app.config import settings
 from app.database import Base, SessionLocal, engine
 from app.models import (
