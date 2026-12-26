@@ -111,10 +111,11 @@ let authMode = 'pin';
 
 const IS_SUPER_DOMAIN = (
   window.location.hostname === 'super.samr.uz' ||
+  window.location.hostname === 'admin.samr.uz' ||
   new URLSearchParams(window.location.search).get('super') === '1'
 );
 function showSuperDirectLogin() {
-  state.clubCode = '00000';
+  state.clubCode = 'samar';
   state.clubName = 'SAMR SuperAdmin';
   document.getElementById('club-lookup-form').classList.add('hidden');
   document.getElementById('club-register-form')?.classList.add('hidden');
@@ -151,7 +152,7 @@ function showCredentialsStep(code, name) {
   document.getElementById('club-lookup-form').classList.add('hidden');
   document.getElementById('auth-step-2').classList.remove('hidden');
   clearPin();
-  switchAuthMode(code === '00000' ? 'password' : 'pin');
+  switchAuthMode(code.toLowerCase() === 'samar' ? 'password' : 'pin');
 }
 function switchAuthMode(mode) {
   authMode = mode;

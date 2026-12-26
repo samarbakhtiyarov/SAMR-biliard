@@ -12,6 +12,7 @@ from app.auth import (
     require_admin,
     verify_password,
 )
+from app.config import settings
 from app.database import get_db
 from app.models import Club, User
 from app.schemas import LoginRequest, PinLoginRequest, UserCreate, UserOut
@@ -44,7 +45,7 @@ def serialize_user(user: User) -> dict:
     return {
         "id": user.id,
         "club_id": user.club_id,
-        "club_code": user.club.club_code if user.club else "00000",
+        "club_code": user.club.club_code if user.club else "samar",
         "club_name": user.club.name if user.club else "SuperAdmin Boshqaruv",
         "username": user.username,
         "full_name": user.full_name,
@@ -66,7 +67,7 @@ def login(data: LoginRequest, request: Request, db: Session = Depends(get_db)):
     login_limiter.check(ip, "Juda ko'p noto'g'ri urinish. 5 daqiqadan keyin urinib ko'ring")
 
     code = data.club_code.strip()
-    if code == "00000":
+    if code.lower() == "samar":
         if not settings.enable_superadmin_login:
             raise HTTPException(status_code=403, detail="SuperAdmin kirishi bu serverda o'chirilgan")
         user = (

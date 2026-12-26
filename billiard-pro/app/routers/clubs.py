@@ -14,6 +14,7 @@ from sqlalchemy import func
 from sqlalchemy.orm import Session
 
 from app.auth import create_access_token, hash_password, require_superadmin
+from app.config import settings
 from app.database import get_db
 from app.models import (
     AuditLog,
@@ -99,12 +100,12 @@ def generate_5digit_code(db: Session) -> str:
 def lookup_club(club_code: str, request: Request, db: Session = Depends(get_db)):
     lookup_limiter.check(get_client_ip(request), "Juda ko'p so'rov. 1 daqiqadan keyin urinib ko'ring")
     code = club_code.strip()
-    if len(code) != 5 or not code.isdigit():
-        raise HTTPException(status_code=400, detail="Klub ID raqami 5 xonali son bo'lishi kerak")
-    if code == "00000":
+    if code.lower() == "samar":
         if not settings.enable_superadmin_login:
             raise HTTPException(status_code=404, detail="Bunday 5 xonali ID li klub topilmadi")
-        return {"club_code": "00000", "name": "SuperAdmin Boshqaruv", "is_master": True}
+        return {"club_code": "samar", "name": "SuperAdmin Boshqaruv", "is_master": True}
+    if len(code) != 5 or not code.isdigit():
+        raise HTTPException(status_code=400, detail="Klub ID raqami 5 xonali son bo'lishi kerak")
 
     club = db.query(Club).filter(Club.club_code == code).first()
     if not club:
