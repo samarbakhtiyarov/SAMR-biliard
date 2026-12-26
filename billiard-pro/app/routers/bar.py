@@ -1,3 +1,4 @@
+import json
 from typing import List, Optional
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
@@ -287,6 +288,7 @@ def sell_standalone_bar(
 
     total = 0.0
     parts = []
+    bar_items = []
     for cart in data.items:
         item = (
             db.query(BarItem)
@@ -301,6 +303,12 @@ def sell_standalone_bar(
         line_total = item.price * cart.quantity
         total += line_total
         parts.append(f"{item.name} x{cart.quantity}")
+        bar_items.append({
+            "name": item.name,
+            "quantity": int(cart.quantity),
+            "unit_price": float(item.price),
+            "total_price": float(line_total),
+        })
 
     paid_cash = total if data.payment_method == "cash" else 0.0
     paid_card = total if data.payment_method in ("card", "transfer") else 0.0
@@ -310,6 +318,7 @@ def sell_standalone_bar(
         shift_id=open_shift.id,
         sold_by_id=current_user.id,
         items_summary=", ".join(parts),
+        bar_items_json=json.dumps(bar_items, ensure_ascii=False),
         total_amount=total,
         payment_method=data.payment_method,
         paid_cash=paid_cash,
@@ -353,7 +362,7 @@ def sell_standalone_bar(
     db.commit()
     db.refresh(sale)
     log_action(db, current_user, "Bar savdosi", f"{sale.items_summary} — {total:,.0f} so'm ({data.payment_method})")
-    return {"id": sale.id, "total_amount": total, "items_summary": sale.items_summary}
+    return {"id": sale.id, "total_amount": total, "items_summary": sale.items_summary, "bar_items": bar_items}
 
 
 @router.get("/sales")
@@ -372,6 +381,7 @@ def list_standalone_sales(
         {
             "id": r.id,
             "items_summary": r.items_summary,
+            "bar_items": json.loads(r.bar_items_json) if r.bar_items_json else [],
             "total_amount": r.total_amount,
             "payment_method": r.payment_method,
             "created_at": r.created_at.isoformat(),

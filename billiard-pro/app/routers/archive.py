@@ -20,6 +20,7 @@ from app.models import (
     User,
 )
 from app.routers.shifts import build_shift_summaries_bulk
+from app.services.billing import summarize_bar_orders
 
 router = APIRouter(prefix="/api/archive", tags=["Arxiv"])
 
@@ -89,9 +90,11 @@ def archive_sessions(
             "duration_minutes": max(0, int(((s.ended_at or s.started_at) - s.started_at).total_seconds() // 60)),
             "table_amount": s.table_amount,
             "bar_amount": s.bar_amount,
+            "discount_amount": s.discount_amount,
             "bar_summary": ", ".join(
                 f"{o.bar_item.name if o.bar_item else 'Tovar'} x{o.quantity}" for o in s.bar_orders
             ) or "—",
+            "bar_items": summarize_bar_orders(s.bar_orders),
             "total_amount": s.total_amount,
             "payment_method": "cancelled" if s.status == "cancelled" else s.payment_method,
             "status": s.status,
@@ -138,6 +141,7 @@ def archive_bar_sales(
         {
             "id": r.id,
             "items_summary": r.items_summary,
+            "bar_items": json.loads(r.bar_items_json) if r.bar_items_json else [],
             "total_amount": r.total_amount,
             "payment_method": r.payment_method,
             "created_at": r.created_at.isoformat(),

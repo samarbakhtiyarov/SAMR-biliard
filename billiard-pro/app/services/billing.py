@@ -53,3 +53,24 @@ def calculate_table_charge(
     # Round to nearest 100 UZS for clean cash handling
     rounded_total = float(round(total / 100.0) * 100)
     return raw_minutes, rounded_total
+
+
+def summarize_bar_orders(orders) -> list[dict]:
+    """Group session bar orders by (item name, unit_price) for receipt display."""
+    grouped: dict[tuple[str, float], dict] = {}
+    for o in orders:
+        name = o.bar_item.name if o.bar_item else "Tovar"
+        unit_price = float(o.unit_price or (o.bar_item.price if o.bar_item else 0) or 0)
+        qty = int(o.quantity or 0)
+        line_total = float(o.total_price or (unit_price * qty))
+        key = (name, unit_price)
+        if key not in grouped:
+            grouped[key] = {
+                "name": name,
+                "quantity": 0,
+                "unit_price": unit_price,
+                "total_price": 0.0,
+            }
+        grouped[key]["quantity"] += qty
+        grouped[key]["total_price"] += line_total
+    return list(grouped.values())

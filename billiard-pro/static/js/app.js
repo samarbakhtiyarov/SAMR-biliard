@@ -39,6 +39,15 @@ function fmtTimer(seconds) {
   return `${h}:${m}:${sec}`;
 }
 
+function fmtDuration(minutes) {
+  const total = Math.max(0, Math.floor(Number(minutes) || 0));
+  const h = Math.floor(total / 60);
+  const m = total % 60;
+  if (h === 0) return L(`${m} daq`, `${m} мин`);
+  if (m === 0) return L(`${h} soat`, `${h} ч`);
+  return L(`${h} soat ${m} daq`, `${h} ч ${m} мин`);
+}
+
 function showToast(msg) {
   const el = document.getElementById('toast');
   el.textContent = msg;
@@ -1383,7 +1392,7 @@ function updateCheckoutVipPreview() {
        </div>`
     : '';
   document.getElementById('checkout-summary').innerHTML = `
-    <div class="checkout-row"><span>${L("O'yin vaqti:", "Время игры:")}</span><span>${s.elapsed_minutes} ${L("daqiqa", "мин")}</span></div>
+    <div class="checkout-row"><span>${L("O'yin vaqti:", "Время игры:")}</span><span>${fmtDuration(s.elapsed_minutes)}</span></div>
     <div class="checkout-row"><span>${L("Stol haqi:", "За стол:")}</span><span>${fmt(s.live_table_amount)}</span></div>
     <div class="checkout-row"><span>${L("Bar buyurtmalari:", "Заказы бара:")}</span><span>${fmt(s.bar_amount)}</span></div>
     ${vip ? `<div class="checkout-row" style="color:var(--primary-bright);"><span>${L("VIP chegirma", "VIP скидка")} (${vip.discount_percent}%):</span><span>−${fmt(vipDiscount)}</span></div>` : ''}
@@ -1473,6 +1482,8 @@ document.getElementById('checkout-form').addEventListener('submit', async (e) =>
         table_amount: res.table_amount,
         bar_amount: res.bar_amount,
         bar_summary: res.bar_summary,
+        bar_items: res.bar_items || [],
+        discount_amount: res.discount_amount || 0,
         total_amount: res.total_amount,
         payment_method: res.payment_method,
         losses: res.losses || [],
@@ -1904,6 +1915,8 @@ async function submitBarPosSale() {
         ended_at: new Date().toISOString(),
         bar_amount: res.total_amount,
         bar_summary: res.items_summary,
+        bar_items: res.bar_items || [],
+        discount_amount: res.discount_amount || 0,
         total_amount: res.total_amount,
         payment_method: method,
       });
@@ -2375,19 +2388,42 @@ function showReceipt(r, forceNoAutoPrint = false) {
 
   let linesHtml = '';
   if (r.table_amount !== undefined) {
-    linesHtml += `<div class="receipt-row"><span>${L(`Stol haqi (${r.duration_minutes || 0} daq):`, `За стол (${r.duration_minutes || 0} мин):`)}</span><span>${fmt(r.table_amount)}</span></div>`;
+    linesHtml += `<div class="receipt-row"><span>${L(`Stol haqi (${fmtDuration(r.duration_minutes || 0)}):`, `За стол (${fmtDuration(r.duration_minutes || 0)}):`)}</span><span>${fmt(r.table_amount)}</span></div>`;
   }
   if (r.bar_amount > 0) {
     linesHtml += `<div class="receipt-row"><span>${L("Bar:", "Бар:")}</span><span>${fmt(r.bar_amount)}</span></div>`;
-    if (r.bar_summary && r.bar_summary !== '—') {
+    if (Array.isArray(r.bar_items) && r.bar_items.length) {
+      linesHtml += r.bar_items.map((it) => {
+        const qty = Number(it.quantity || 1);
+        const unit = Number(it.unit_price || 0);
+        const lineTotal = Number(it.total_price || unit * qty);
+        const detail = unit > 0 ? `${esc(it.name)} (${fmtNum(unit)} × ${qty})` : `${esc(it.name)} × ${qty}`;
+        return `<div class="receipt-row receipt-item-sub"><span>• ${detail}</span><span>${fmt(lineTotal)}</span></div>`;
+      }).join('');
+    } else if (r.bar_summary && r.bar_summary !== '—') {
       const groupedBar = groupBarSummary(r.bar_summary).split(',').map((item) => item.trim()).filter(Boolean);
-      linesHtml += groupedBar.map((item) => `<div style="font-size:11.5px;color:#374151;padding-left:8px;line-height:1.4;">• ${esc(item)}</div>`).join('');
+      linesHtml += groupedBar.map((item) => {
+        const m = item.match(/^(.*?)\s+x(\d+)$/i);
+        if (m) {
+          const name = m[1].trim();
+          const qty = parseInt(m[2], 10);
+          const found = (state.barItems || []).find((b) => b.name === name);
+          if (found && found.price > 0) {
+            return `<div class="receipt-row receipt-item-sub"><span>• ${esc(name)} (${fmtNum(found.price)} × ${qty})</span><span>${fmt(found.price * qty)}</span></div>`;
+          }
+          return `<div class="receipt-row receipt-item-sub"><span>• ${esc(name)}</span><span>× ${qty}</span></div>`;
+        }
+        return `<div class="receipt-row receipt-item-sub"><span>• ${esc(item)}</span><span></span></div>`;
+      }).join('');
     }
   }
   const rSplit = calcLossSummary(r.losses || []);
   if (rSplit.length) {
     linesHtml += `<div class="receipt-divider"></div><div style="font-size:11px;font-weight:700;">${L(`Partiyalar (${r.losses.length}):`, `Партии (${r.losses.length}):`)}</div>`;
     linesHtml += rSplit.map((p) => `<div class="receipt-row"><span>${esc(p.player)} (${p.parts.join(', ')}):</span><b>${fmt(p.amount)}</b></div>`).join('');
+  }
+  if (Number(r.discount_amount) > 0) {
+    linesHtml += `<div class="receipt-row"><span>${L("Chegirma:", "Скидка:")}</span><span>-${fmt(r.discount_amount)}</span></div>`;
   }
 
   document.getElementById('receipt-content').innerHTML = `
@@ -2754,11 +2790,14 @@ function openArchiveSessionReceipt(idx) {
   showReceipt({
     id: s.id,
     title: s.table_name,
+    started_at: s.started_at,
     ended_at: s.ended_at || s.started_at,
     duration_minutes: s.duration_minutes,
     table_amount: s.table_amount,
     bar_amount: s.bar_amount,
     bar_summary: s.bar_summary,
+    bar_items: s.bar_items || [],
+    discount_amount: s.discount_amount || 0,
     total_amount: s.total_amount,
     payment_method: s.payment_method,
     losses: s.losses || [],
@@ -2773,6 +2812,7 @@ function openArchiveBarReceipt(idx) {
     ended_at: r.created_at,
     bar_amount: r.total_amount,
     bar_summary: r.items_summary,
+    bar_items: r.bar_items || [],
     total_amount: r.total_amount,
     payment_method: r.payment_method,
   });
@@ -3223,11 +3263,12 @@ function testPrintReceipt() {
     id: 'TEST-01',
     title: 'Stol #1 (Sinov)',
     ended_at: new Date().toISOString(),
-    duration_minutes: 60,
-    table_amount: 50000,
-    bar_amount: 12000,
-    bar_summary: 'Coca-Cola 0.5L x1',
-    total_amount: 62000,
+    duration_minutes: 85,
+    table_amount: 70800,
+    bar_amount: 20000,
+    bar_summary: 'Fanta x2',
+    bar_items: [{ name: 'Fanta', quantity: 2, unit_price: 10000, total_price: 20000 }],
+    total_amount: 90800,
     payment_method: 'cash',
   }, true);
 }
@@ -3319,11 +3360,12 @@ function renderReceiptPreview() {
     ${header ? `<div style="text-align:center;font-size:11px;color:#4b5563;margin-top:2px;">${esc(header)}</div>` : ''}
     <div style="border-top:1px dashed #9ca3af;margin:8px 0;"></div>
     <div style="display:flex;justify-content:space-between;"><span>Stol:</span><b>Stol #1</b></div>
-    <div style="display:flex;justify-content:space-between;"><span>Vaqt:</span><span>60 daq</span></div>
-    <div style="display:flex;justify-content:space-between;"><span>O'yin haqi:</span><span>50 000 so'm</span></div>
-    <div style="display:flex;justify-content:space-between;"><span>Bar (Cola 0.5L x1):</span><span>12 000 so'm</span></div>
+    <div style="display:flex;justify-content:space-between;"><span>Vaqt:</span><span>${fmtDuration(85)}</span></div>
+    <div style="display:flex;justify-content:space-between;"><span>O'yin haqi:</span><span>70 800 so'm</span></div>
+    <div style="display:flex;justify-content:space-between;"><span>Bar:</span><span>20 000 so'm</span></div>
+    <div style="display:flex;justify-content:space-between;font-size:11px;color:#4b5563;padding-left:6px;"><span>• Fanta (10 000 × 2)</span><span>20 000 so'm</span></div>
     <div style="border-top:1px dashed #9ca3af;margin:8px 0;"></div>
-    <div style="display:flex;justify-content:space-between;font-weight:800;font-size:14px;"><span>JAMI:</span><span>62 000 so'm</span></div>
+    <div style="display:flex;justify-content:space-between;font-weight:800;font-size:14px;"><span>JAMI:</span><span>90 800 so'm</span></div>
     <div style="border-top:1px dashed #9ca3af;margin:8px 0;"></div>
     <div style="text-align:center;font-size:11px;color:#4b5563;">${esc(footer)}</div>
   `;

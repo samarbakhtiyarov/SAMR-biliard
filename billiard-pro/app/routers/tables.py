@@ -30,7 +30,7 @@ from app.schemas import (
     TableUpdate,
 )
 from app.services.audit import log_action
-from app.services.billing import calculate_table_charge
+from app.services.billing import calculate_table_charge, summarize_bar_orders
 from app.services.relay import set_table_light
 
 router = APIRouter(prefix="/api/tables", tags=["Stollar va O'yinlar"])
@@ -381,6 +381,7 @@ def stop_session(
         "bar_summary": ", ".join(
             f"{o.bar_item.name if o.bar_item else 'Tovar'} x{o.quantity}" for o in session.bar_orders
         ) or "—",
+        "bar_items": summarize_bar_orders(session.bar_orders),
         "discount_amount": discount_amount,
         "total_amount": total_amount,
         "payment_method": data.payment_method,

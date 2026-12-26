@@ -762,7 +762,10 @@ button, .btn, .mode-pill, .nav-item, .mbn-item { touch-action: manipulation; }
 .receipt-head { text-align: center; border-bottom: 1.5px dashed #6b7280; padding-bottom: 12px; margin-bottom: 10px; }
 .receipt-club { font-size: 16.5px; font-weight: 800; letter-spacing: 0.5px; text-transform: uppercase; }
 .receipt-sub { font-size: 11px; color: #4b5563; margin-top: 2px; }
-.receipt-row { display: flex; justify-content: space-between; gap: 8px; padding: 3.5px 0; }
+.receipt-row { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; padding: 3.5px 0; }
+.receipt-row > span:first-child { min-width: 0; word-break: break-word; }
+.receipt-row > :last-child { white-space: nowrap; flex-shrink: 0; text-align: right; }
+.receipt-item-sub { font-size: 11.5px; color: #374151; padding-left: 8px; }
 .receipt-divider { border-top: 1.5px dashed #6b7280; margin: 9px 0; }
 .receipt-total {
   display: flex;
@@ -780,29 +783,49 @@ button, .btn, .mode-pill, .nav-item, .mbn-item { touch-action: manipulation; }
 }
 .receipt-foot { text-align: center; border-top: 1.5px dashed #6b7280; padding-top: 10px; margin-top: 10px; font-size: 11px; color: #4b5563; }
 
+@page {
+  margin: 0;
+}
+
 @media print {
-  body * { visibility: hidden !important; }
-  #modal-receipt, #modal-receipt * { visibility: visible !important; }
+  html, body {
+    margin: 0 !important;
+    padding: 0 !important;
+    background: #ffffff !important;
+    height: auto !important;
+    overflow: visible !important;
+  }
+  body > :not(#modal-receipt) { display: none !important; }
   #modal-receipt {
-    position: fixed !important;
-    inset: 0 !important;
+    display: block !important;
+    position: static !important;
     transform: none !important;
-    width: 80mm !important;
-    max-width: 80mm !important;
+    width: 100% !important;
+    max-width: 72mm !important;
+    max-height: none !important;
+    overflow: visible !important;
     margin: 0 !important;
     padding: 0 !important;
     background: #fff !important;
     border: none !important;
     box-shadow: none !important;
+    box-sizing: border-box !important;
   }
   #modal-receipt.paper-58 {
-    width: 58mm !important;
-    max-width: 58mm !important;
+    max-width: 48mm !important;
   }
-  #modal-receipt.paper-58 .receipt-paper { font-size: 10.5px !important; padding: 2.5mm !important; }
+  #modal-receipt.paper-58 .receipt-paper { font-size: 10px !important; padding: 2mm !important; }
   #modal-receipt .modal-header,
   #modal-receipt .modal-actions { display: none !important; }
-  .receipt-paper { box-shadow: none !important; border-radius: 0 !important; padding: 4mm !important; }
+  .receipt-paper {
+    width: 100% !important;
+    box-sizing: border-box !important;
+    box-shadow: none !important;
+    border-radius: 0 !important;
+    padding: 3mm 2mm !important;
+    font-size: 11px !important;
+  }
+  .receipt-total { font-size: 13.5px !important; padding: 6px 8px !important; }
 }
 
 /* Data Tables */

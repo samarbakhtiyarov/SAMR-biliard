@@ -271,6 +271,7 @@ class StandaloneBarSale(Base):
     shift_id = Column(Integer, ForeignKey("cash_shifts.id"), nullable=True, index=True)
     sold_by_id = Column(Integer, ForeignKey("users.id"), nullable=False)
     items_summary = Column(Text, nullable=False)
+    bar_items_json = Column(Text, nullable=True)
     total_amount = Column(Float, nullable=False)
     payment_method = Column(String(24), default="cash", nullable=False)
     paid_cash = Column(Float, default=0.0, nullable=False)
