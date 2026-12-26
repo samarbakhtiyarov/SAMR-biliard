@@ -215,12 +215,12 @@ def _ensure_schema_columns():
         "ALTER TABLE tuya_config ADD COLUMN owner_telegram_chat_id VARCHAR(64)",
         "ALTER TABLE standalone_bar_sales ADD COLUMN bar_items_json TEXT",
     ]
-    with engine.begin() as conn:
-        for stmt in alters:
-            try:
+    for stmt in alters:
+        try:
+            with engine.begin() as conn:
                 conn.execute(text(stmt))
-            except Exception as exc:
-                logger.debug("Schema column check skipped (%s): %s", stmt, exc)
+        except Exception as exc:
+            logger.debug("Schema column check skipped (%s): %s", stmt, exc)
 
 
 def _acquire_bg_lock() -> bool:
