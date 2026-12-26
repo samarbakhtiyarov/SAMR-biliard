@@ -327,10 +327,19 @@ def health():
 
 @app.get("/api/app/version")
 def app_version():
+    import os
     return {
-        "version": "1.1.0",
-        "notes": "Z-hisobot cheki, stol taymeri, bron amallari, qarz cheki/tarixi, partiyalar",
-        "download_url": "https://biliard.samr.uz",
+        "version": os.getenv("CASHIER_APP_VERSION", "1.1.0"),
+        "min_version": os.getenv("CASHIER_MIN_VERSION", "1.0.0"),
+        "notes": os.getenv(
+            "CASHIER_UPDATE_NOTES",
+            "Z-hisobot cheki, stol taymeri, bron amallari, qarz cheki/tarixi, partiyalar va avtomatik yangilash",
+        ),
+        "download_url": os.getenv(
+            "CASHIER_DOWNLOAD_URL",
+            "https://github.com/samarbakhtiyarov/SAMR-biliard/releases/latest/download/billiard_cashier_win.zip",
+        ),
+        "sha256": os.getenv("CASHIER_UPDATE_SHA256", ""),
     }
 
 
