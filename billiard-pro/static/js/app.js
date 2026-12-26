@@ -4335,9 +4335,11 @@ async function uploadCashierReleaseFile() {
     return;
   }
   const ver = document.getElementById('cr-version').value.trim() || '1.1.0';
+  const notes = document.getElementById('cr-notes').value.trim();
   const fd = new FormData();
   fd.append('file', file);
   fd.append('version', ver);
+  fd.append('notes', notes);
   showToast('Fayl yuklanmoqda, kuting...');
   const res = await fetch('/api/superadmin/cashier-release/upload', {
     method: 'POST',

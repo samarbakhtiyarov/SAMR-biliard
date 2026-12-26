@@ -442,14 +442,40 @@ def delete_superadmin_cashier_release(release_id: int, _: object = Depends(requi
 async def upload_superadmin_cashier_release(
     file: UploadFile = File(...),
     version: str = Form("1.1.0"),
+    notes: str = Form(""),
     _: object = Depends(require_superadmin),
 ):
     import hashlib
+    import os
+    import httpx
     from app.models import CashierRelease
 
     orig = (file.filename or "billiard_cashier_win.zip").lower()
     if not (orig.endswith(".zip") or orig.endswith(".exe")):
         raise HTTPException(status_code=400, detail="Faqat .zip yoki .exe fayl yuklang")
+
+    homelab_url = os.getenv("HOMELAB_RELEASE_URL", "").strip().rstrip("/")
+    homelab_pub = os.getenv("HOMELAB_RELEASE_PUBLIC_URL", "https://yangi-versiya.samr.uz").strip().rstrip("/")
+    homelab_pwd = os.getenv("HOMELAB_RELEASE_PASSWORD", "@Samar18")
+
+    if homelab_url:
+        content = await file.read()
+        async with httpx.AsyncClient(timeout=120.0) as client:
+            resp = await client.post(
+                f"{homelab_url}/api/upload",
+                headers={"X-Admin-Password": homelab_pwd},
+                data={"version": version.strip(), "notes": notes.strip()},
+                files={"file": (file.filename or "billiard_cashier.zip", content, file.content_type or "application/octet-stream")},
+            )
+        if resp.status_code >= 400:
+            raise HTTPException(status_code=resp.status_code, detail=f"Homelab yuklash xatosi: {resp.text}")
+        data = resp.json()
+        return {
+            "download_url": f"{homelab_pub}{data['download_path']}",
+            "sha256": data.get("sha256", ""),
+            "filename": data.get("filename", ""),
+        }
+
     ext = ".exe" if orig.endswith(".exe") else ".zip"
     safe_ver = "".join(c for c in version.strip() if c.isalnum() or c in "._-") or "latest"
     rel_dir = STATIC_DIR / "uploads" / "releases"
@@ -470,11 +496,10 @@ async def upload_superadmin_cashier_release(
 
     db = SessionLocal()
     try:
-        rel = db.query(CashierRelease).order_by(CashierRelease.id.desc()).first()
+        rel = db.query(CashierRelease).filter(CashierRelease.version == version.strip()).first()
         if not rel:
-            rel = CashierRelease()
+            rel = CashierRelease(version=version.strip())
             db.add(rel)
-        rel.version = version.strip()
         rel.download_url = url_path
         rel.sha256 = digest
         db.commit()
