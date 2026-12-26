@@ -102,6 +102,8 @@ def lookup_club(club_code: str, request: Request, db: Session = Depends(get_db))
     if len(code) != 5 or not code.isdigit():
         raise HTTPException(status_code=400, detail="Klub ID raqami 5 xonali son bo'lishi kerak")
     if code == "00000":
+        if not settings.enable_superadmin_login:
+            raise HTTPException(status_code=404, detail="Bunday 5 xonali ID li klub topilmadi")
         return {"club_code": "00000", "name": "SuperAdmin Boshqaruv", "is_master": True}
 
     club = db.query(Club).filter(Club.club_code == code).first()

@@ -33,6 +33,7 @@ class Settings(BaseModel):
     secret_key: str = _load_or_create_secret_key()
     currency: str = "so'm"
     relay_timeout_seconds: float = 2.0
+    enable_superadmin_login: bool = os.getenv("ENABLE_SUPERADMIN_LOGIN", "true").lower() in ("1", "true", "yes")
 
 
 settings = Settings()

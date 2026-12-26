@@ -146,6 +146,11 @@ def require_club_user(current_user: User = Depends(get_current_user)) -> User:
 
 
 def require_superadmin(current_user: User = Depends(get_current_user)) -> User:
+    if not settings.enable_superadmin_login:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="SuperAdmin API bu serverda o'chirilgan",
+        )
     if current_user.role != "superadmin":
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,

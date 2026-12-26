@@ -67,6 +67,8 @@ def login(data: LoginRequest, request: Request, db: Session = Depends(get_db)):
 
     code = data.club_code.strip()
     if code == "00000":
+        if not settings.enable_superadmin_login:
+            raise HTTPException(status_code=403, detail="SuperAdmin kirishi bu serverda o'chirilgan")
         user = (
             db.query(User)
             .filter(User.club_id.is_(None), User.username == data.username.strip(), User.role == "superadmin", User.is_active == True)
