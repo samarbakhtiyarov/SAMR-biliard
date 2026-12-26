@@ -2386,67 +2386,101 @@ function showReceipt(r, forceNoAutoPrint = false) {
   modalEl.classList.toggle('paper-58', cfg.paper_width === '58mm');
   modalEl.style.maxWidth = cfg.paper_width === '58mm' ? '300px' : '380px';
 
-  let linesHtml = '';
+  const rows = [];
+  let rowIdx = 1;
   if (r.table_amount !== undefined) {
-    linesHtml += `<div class="receipt-row"><span>${L(`Stol haqi (${fmtDuration(r.duration_minutes || 0)}):`, `За стол (${fmtDuration(r.duration_minutes || 0)}):`)}</span><span>${fmt(r.table_amount)}</span></div>`;
+    rows.push([
+      `${rowIdx++}`,
+      esc(r.title || L('Stol', 'Стол')),
+      fmtDuration(r.duration_minutes || 0),
+      '—',
+      fmtNum(r.table_amount),
+    ]);
   }
   if (r.bar_amount > 0) {
-    linesHtml += `<div class="receipt-row"><span>${L("Bar:", "Бар:")}</span><span>${fmt(r.bar_amount)}</span></div>`;
     if (Array.isArray(r.bar_items) && r.bar_items.length) {
-      linesHtml += r.bar_items.map((it) => {
+      r.bar_items.forEach((it) => {
         const qty = Number(it.quantity || 1);
         const unit = Number(it.unit_price || 0);
         const lineTotal = Number(it.total_price || unit * qty);
-        const detail = unit > 0 ? `${esc(it.name)} (${fmtNum(unit)} × ${qty})` : `${esc(it.name)} × ${qty}`;
-        return `<div class="receipt-row receipt-item-sub"><span>• ${detail}</span><span>${fmt(lineTotal)}</span></div>`;
-      }).join('');
+        rows.push([
+          `${rowIdx++}`,
+          esc(it.name),
+          `${qty}`,
+          unit > 0 ? fmtNum(unit) : '—',
+          fmtNum(lineTotal),
+        ]);
+      });
     } else if (r.bar_summary && r.bar_summary !== '—') {
       const groupedBar = groupBarSummary(r.bar_summary).split(',').map((item) => item.trim()).filter(Boolean);
-      linesHtml += groupedBar.map((item) => {
+      groupedBar.forEach((item) => {
         const m = item.match(/^(.*?)\s+x(\d+)$/i);
         if (m) {
           const name = m[1].trim();
           const qty = parseInt(m[2], 10);
           const found = (state.barItems || []).find((b) => b.name === name);
-          if (found && found.price > 0) {
-            return `<div class="receipt-row receipt-item-sub"><span>• ${esc(name)} (${fmtNum(found.price)} × ${qty})</span><span>${fmt(found.price * qty)}</span></div>`;
-          }
-          return `<div class="receipt-row receipt-item-sub"><span>• ${esc(name)}</span><span>× ${qty}</span></div>`;
+          const unit = found && found.price > 0 ? found.price : 0;
+          rows.push([
+            `${rowIdx++}`,
+            esc(name),
+            `${qty}`,
+            unit > 0 ? fmtNum(unit) : '—',
+            unit > 0 ? fmtNum(unit * qty) : '—',
+          ]);
+        } else {
+          rows.push([`${rowIdx++}`, esc(item), '1', '—', '—']);
         }
-        return `<div class="receipt-row receipt-item-sub"><span>• ${esc(item)}</span><span></span></div>`;
-      }).join('');
+      });
+    } else {
+      rows.push([`${rowIdx++}`, L('Bar', 'Бар'), '1', fmtNum(r.bar_amount), fmtNum(r.bar_amount)]);
     }
   }
+
+  let extraHtml = '';
   const rSplit = calcLossSummary(r.losses || []);
   if (rSplit.length) {
-    linesHtml += `<div class="receipt-divider"></div><div style="font-size:11px;font-weight:700;">${L(`Partiyalar (${r.losses.length}):`, `Партии (${r.losses.length}):`)}</div>`;
-    linesHtml += rSplit.map((p) => `<div class="receipt-row"><span>${esc(p.player)} (${p.parts.join(', ')}):</span><b>${fmt(p.amount)}</b></div>`).join('');
+    extraHtml += `<div class="receipt-divider"></div><div style="font-size:11px;font-weight:700;">${L(`Partiyalar (${r.losses.length}):`, `Партии (${r.losses.length}):`)}</div>`;
+    extraHtml += rSplit.map((p) => `<div class="receipt-row"><span>${esc(p.player)} (${p.parts.join(', ')}):</span><b>${fmt(p.amount)}</b></div>`).join('');
   }
   if (Number(r.discount_amount) > 0) {
-    linesHtml += `<div class="receipt-row"><span>${L("Chegirma:", "Скидка:")}</span><span>-${fmt(r.discount_amount)}</span></div>`;
+    extraHtml += `<div class="receipt-row"><span>${L("Chegirma:", "Скидка:")}</span><span>-${fmt(r.discount_amount)}</span></div>`;
   }
 
+  const eightBallSvg = `<svg width="26" height="26" viewBox="0 0 64 64"><circle cx="32" cy="32" r="29" fill="#111827"/><circle cx="32" cy="30" r="13" fill="#fff"/><text x="32" y="36" text-anchor="middle" font-family="Arial" font-size="18" font-weight="900" fill="#111827">8</text></svg>`;
+  const cuesSvg = `<svg width="34" height="34" viewBox="0 0 64 64"><line x1="10" y1="54" x2="54" y2="10" stroke="#111827" stroke-width="3.5" stroke-linecap="round"/><line x1="54" y1="54" x2="10" y2="10" stroke="#111827" stroke-width="3.5" stroke-linecap="round"/><circle cx="32" cy="32" r="14" fill="#111827"/><circle cx="32" cy="32" r="7" fill="#fff"/><text x="32" y="35.5" text-anchor="middle" font-family="Arial" font-size="10.5" font-weight="900" fill="#111827">8</text></svg>`;
+
   document.getElementById('receipt-content').innerHTML = `
-    <div class="receipt-head">
-      <div class="receipt-club">${esc(clubTitle)}</div>
-      <div class="receipt-sub">${esc(clubCode)} · ${L("Kassa cheki", "Кассовый чек")}</div>
+    <div class="receipt-head" style="border-bottom:none;padding-bottom:4px;margin-bottom:4px;">
+      <div class="receipt-8ball-row"><div class="receipt-8ball-line"></div>${eightBallSvg}<div class="receipt-8ball-line"></div></div>
+      <div class="receipt-club" style="font-size:19px;letter-spacing:1.2px;">${esc(clubTitle)}</div>
+      <div class="receipt-8ball-row" style="margin-top:2px;"><div class="receipt-8ball-line"></div><span style="font-size:9.5px;font-weight:700;text-transform:uppercase;">${esc(clubCode)} · ${L("BILLIARD CLUB", "БИЛЬЯРД КЛУБ")}</span><div class="receipt-8ball-line"></div></div>
       ${cfg.header_text ? `<div class="receipt-sub">${esc(cfg.header_text)}</div>` : ''}
+      <div class="receipt-thanks">
+        <div class="receipt-thanks-big">${L("Rahmat!", "Спасибо!")}</div>
+        <div class="receipt-thanks-sub">${L("O'yin uchun tashakkur!", "Благодарим за игру!")}</div>
+      </div>
     </div>
-    <div class="receipt-row"><span>${L("Chek №:", "Чек №:")}</span><b>#${esc(r.id)}</b></div>
-    <div class="receipt-row"><span>${L("Joy:", "Место:")}</span><b>${esc(r.title)}</b></div>
-    <div class="receipt-row"><span>${L("Kassir:", "Кассир:")}</span><span>${esc(cashierName)}</span></div>
-    <div class="receipt-row"><span>${L("Sana:", "Дата:")}</span><span>${dtStr}</span></div>
-    ${timeSpan ? `<div class="receipt-row"><span>${L("O'yin vaqti:", "Время игры:")}</span><span>${timeSpan}</span></div>` : ''}
     <div class="receipt-divider"></div>
-    ${linesHtml}
+    <div class="receipt-row" style="font-size:11px;"><span>${L("Sotuv:", "Дата:")} ${dtStr}</span><b>${esc(r.title)}</b></div>
+    <div class="receipt-row" style="font-size:11px;"><span>${L("Chek №:", "Чек №:")} #${esc(r.id)}</span><span>${L("Kassir:", "Кассир:")} ${esc(cashierName)}</span></div>
+    ${timeSpan ? `<div style="font-size:11px;color:#374151;">${L("O'yin vaqti:", "Время игры:")} ${timeSpan}</div>` : ''}
     <div class="receipt-divider"></div>
-    <div class="receipt-total"><span>${L("JAMI:", "ИТОГО:")}</span><span>${fmt(r.total_amount)}</span></div>
-    <div class="receipt-row"><span>${L("To'lov turi:", "Способ оплаты:")}</span><b>${payText[r.payment_method] || esc(r.payment_method)}</b></div>
-    <div class="receipt-foot">
-      <div>${esc(cfg.footer_text || L('Tashrifingiz uchun rahmat!', 'Спасибо за визит!'))}</div>
-      <div style="margin-top:2px;">${cfg.paper_width || '80mm'} · <b>SAMR Biliard</b> · samr.uz</div>
-      <img src="https://api.qrserver.com/v1/create-qr-code/?size=84x84&data=https://samr.uz" alt="samr.uz" style="width:72px;height:72px;margin:8px auto 0;display:block;border-radius:4px;" />
+    <table class="receipt-tbl">
+      <thead><tr><th>№</th><th>${L("Xizmat / Nomi", "Услуга / Товар")}</th><th class="c">${L("Soni", "Кол")}</th><th class="r">${L("Narxi", "Цена")}</th><th class="r">${L("Jami", "Сумма")}</th></tr></thead>
+      <tbody>${rows.map((cols) => `<tr><td>${cols[0]}</td><td>${cols[1]}</td><td class="c">${cols[2]}</td><td class="r">${cols[3]}</td><td class="r"><b>${cols[4]}</b></td></tr>`).join('')}</tbody>
+    </table>
+    ${extraHtml}
+    <div class="receipt-divider"></div>
+    <div class="receipt-total"><span>${L("Jami:", "ИТОГО:")}</span><span>${fmt(r.total_amount)}</span></div>
+    <div class="receipt-row" style="font-size:11px;"><span>${L("To'lov turi:", "Способ оплаты:")}</span><b>${payText[r.payment_method] || esc(r.payment_method)}</b></div>
+    <div class="receipt-divider"></div>
+    <div class="receipt-bottom-box">
+      <img src="https://api.qrserver.com/v1/create-qr-code/?size=84x84&data=https://samr.uz" alt="samr.uz" style="width:48px;height:48px;border-radius:4px;flex-shrink:0;" />
+      <div class="receipt-bottom-sep"></div>
+      <div style="flex:1;text-align:center;font-size:10.5px;font-style:italic;font-weight:700;line-height:1.25;">${esc(cfg.footer_text || L('Tashrifingiz uchun rahmat!', 'Спасибо за визит!'))}</div>
+      ${cuesSvg}
     </div>
+    <div class="receipt-8ball-row" style="margin-top:6px;margin-bottom:0;"><div class="receipt-8ball-line"></div><span style="font-size:9px;font-weight:700;">${esc(clubTitle.toUpperCase())} · ${cfg.paper_width || '80mm'}</span><div class="receipt-8ball-line"></div></div>
   `;
   openModal('modal-receipt');
   if (cfg.auto_print && !forceNoAutoPrint) {
@@ -3356,18 +3390,22 @@ function renderReceiptPreview() {
   if (badge) badge.textContent = width;
   el.style.maxWidth = width === '58mm' ? '230px' : '305px';
   el.innerHTML = `
-    <div style="text-align:center;font-weight:800;font-size:15px;">${esc(clubName)}</div>
-    ${header ? `<div style="text-align:center;font-size:11px;color:#4b5563;margin-top:2px;">${esc(header)}</div>` : ''}
-    <div style="border-top:1px dashed #9ca3af;margin:8px 0;"></div>
-    <div style="display:flex;justify-content:space-between;"><span>Stol:</span><b>Stol #1</b></div>
-    <div style="display:flex;justify-content:space-between;"><span>Vaqt:</span><span>${fmtDuration(85)}</span></div>
-    <div style="display:flex;justify-content:space-between;"><span>O'yin haqi:</span><span>70 800 so'm</span></div>
-    <div style="display:flex;justify-content:space-between;"><span>Bar:</span><span>20 000 so'm</span></div>
-    <div style="display:flex;justify-content:space-between;font-size:11px;color:#4b5563;padding-left:6px;"><span>• Fanta (10 000 × 2)</span><span>20 000 so'm</span></div>
-    <div style="border-top:1px dashed #9ca3af;margin:8px 0;"></div>
-    <div style="display:flex;justify-content:space-between;font-weight:800;font-size:14px;"><span>JAMI:</span><span>90 800 so'm</span></div>
-    <div style="border-top:1px dashed #9ca3af;margin:8px 0;"></div>
-    <div style="text-align:center;font-size:11px;color:#4b5563;">${esc(footer)}</div>
+    <div style="text-align:center;font-weight:900;font-size:17px;letter-spacing:1px;">${esc(clubName.toUpperCase())}</div>
+    ${header ? `<div style="text-align:center;font-size:10.5px;color:#4b5563;margin-top:2px;">${esc(header)}</div>` : ''}
+    <div style="text-align:center;font-weight:800;font-style:italic;font-size:14px;margin-top:4px;">Rahmat!</div>
+    <div style="text-align:center;font-size:10px;color:#374151;">O'yin uchun tashakkur!</div>
+    <div style="border-top:1px dashed #9ca3af;margin:6px 0;"></div>
+    <table class="receipt-tbl" style="font-size:10.5px;">
+      <thead><tr><th>№</th><th>Xizmat / Nomi</th><th class="c">Soni</th><th class="r">Narxi</th><th class="r">Jami</th></tr></thead>
+      <tbody>
+        <tr><td>1</td><td>Stol #1</td><td class="c">${fmtDuration(85)}</td><td class="r">50 000</td><td class="r"><b>70 800</b></td></tr>
+        <tr><td>2</td><td>Fanta</td><td class="c">2</td><td class="r">10 000</td><td class="r"><b>20 000</b></td></tr>
+      </tbody>
+    </table>
+    <div style="border-top:1px dashed #9ca3af;margin:6px 0;"></div>
+    <div class="receipt-total" style="font-size:13.5px;padding:6px 8px;"><span>Jami:</span><span>90 800 so'm</span></div>
+    <div style="border-top:1px dashed #9ca3af;margin:6px 0;"></div>
+    <div style="text-align:center;font-size:10.5px;font-style:italic;font-weight:700;">${esc(footer)}</div>
   `;
 }
 function openEditTariffModal(id) {
