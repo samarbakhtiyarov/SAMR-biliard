@@ -231,6 +231,10 @@
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
           <span>Arizalar (samr.uz)</span>
         </button>
+        <button class="nav-item superadmin-only" data-tab="cashier-release">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          <span>Kassir Ilova</span>
+        </button>
       </nav>
       <div class="sidebar-footer">
         <div class="user-card">
@@ -735,6 +739,53 @@
             </thead>
             <tbody id="saas-leads-tbody"></tbody>
           </table>
+        </div>
+      </section>
+
+      <!-- Tab: Cashier Desktop App Release (SuperAdmin Only) -->
+      <section id="tab-cashier-release" class="tab-panel">
+        <div class="table-card" style="max-width:720px;padding:22px;">
+          <div class="panel-header" style="margin-bottom:16px;">
+            <div>
+              <h3>🚀 Kassir Desktop Ilova (Avto-yangilash)</h3>
+              <div style="font-size:12px;color:var(--muted);margin-top:2px;">
+                Bu yerdan yangi versiya e'lon qilinsа, barcha Windows kassir ilovalari o'zi avtomatik yangilanadi
+              </div>
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label>Yangi versiya (masalan: 1.2.0)</label>
+              <input type="text" id="cr-version" placeholder="1.2.0" />
+            </div>
+            <div class="form-group">
+              <label>Minimal ruxsat etilgan versiya</label>
+              <input type="text" id="cr-min-version" placeholder="1.0.0" />
+            </div>
+          </div>
+          <div class="form-group">
+            <label>Yangiliklar matni (Kassirga ko'rinadi)</label>
+            <textarea id="cr-notes" rows="3" placeholder="Masalan: Kassa smenasi yangilandi, xatolar tuzatildi..." style="width:100%;background:var(--surface-2);border:1px solid var(--border);color:var(--text);padding:10px;border-radius:8px;font-size:13px;"></textarea>
+          </div>
+          <div class="form-group">
+            <label>Yuklab olish havolasi (.zip yoki .exe)</label>
+            <input type="text" id="cr-url" placeholder="https://... yoki pastdan fayl yuklang" />
+          </div>
+          <div class="form-group" style="background:var(--surface-2);padding:12px;border-radius:10px;border:1px dashed var(--border);">
+            <label style="display:block;margin-bottom:6px;">Yoki tayyor .zip / .exe faylni to'g'ridan-to'g'ri serverga yuklash:</label>
+            <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
+              <input type="file" id="cr-file" accept=".zip,.exe" style="flex:1;" />
+              <button type="button" class="btn btn-outline btn-sm" onclick="uploadCashierReleaseFile()">⬆ Faylni yuklash</button>
+            </div>
+          </div>
+          <div class="form-group">
+            <label>SHA-256 nazorat kodi (ixtiyoriy, fayl yuklansa avtomatik to'ladi)</label>
+            <input type="text" id="cr-sha256" placeholder="Avtomatik yoki bo'sh qoldiring" />
+          </div>
+          <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:16px;">
+            <button type="button" class="btn btn-outline" onclick="loadCashierRelease()">↻ Qayta yuklash</button>
+            <button type="button" class="btn btn-primary" onclick="saveCashierRelease()">💾 Saqlash va e'lon qilish</button>
+          </div>
         </div>
       </section>
 

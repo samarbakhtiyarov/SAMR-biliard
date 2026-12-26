@@ -328,6 +328,23 @@ def health():
 @app.get("/api/app/version")
 def app_version():
     import os
+    from app.models import CashierRelease
+
+    db = SessionLocal()
+    try:
+        rel = db.query(CashierRelease).order_by(CashierRelease.id.desc()).first()
+        if rel:
+            return {
+                "version": rel.version,
+                "min_version": rel.min_version,
+                "notes": rel.notes,
+                "download_url": rel.download_url,
+                "sha256": rel.sha256,
+                "updated_at": rel.updated_at.isoformat() if rel.updated_at else None,
+            }
+    finally:
+        db.close()
+
     return {
         "version": os.getenv("CASHIER_APP_VERSION", "1.1.0"),
         "min_version": os.getenv("CASHIER_MIN_VERSION", "1.0.0"),
@@ -341,6 +358,94 @@ def app_version():
         ),
         "sha256": os.getenv("CASHIER_UPDATE_SHA256", ""),
     }
+
+
+class CashierReleaseIn(BaseModel):
+    version: str = Field(min_length=1, max_length=32)
+    min_version: str = Field(default="1.0.0", max_length=32)
+    notes: str = Field(default="", max_length=2000)
+    download_url: str = Field(default="", max_length=500)
+    sha256: str = Field(default="", max_length=128)
+
+
+@app.get("/api/superadmin/cashier-release")
+def get_superadmin_cashier_release(_: object = Depends(require_superadmin)):
+    return app_version()
+
+
+@app.put("/api/superadmin/cashier-release")
+def update_superadmin_cashier_release(data: CashierReleaseIn, _: object = Depends(require_superadmin)):
+    from app.models import CashierRelease
+
+    db = SessionLocal()
+    try:
+        rel = db.query(CashierRelease).order_by(CashierRelease.id.desc()).first()
+        if not rel:
+            rel = CashierRelease()
+            db.add(rel)
+        rel.version = data.version.strip()
+        rel.min_version = data.min_version.strip() or "1.0.0"
+        rel.notes = data.notes.strip()
+        rel.download_url = data.download_url.strip()
+        rel.sha256 = data.sha256.strip()
+        db.commit()
+        db.refresh(rel)
+        return {
+            "version": rel.version,
+            "min_version": rel.min_version,
+            "notes": rel.notes,
+            "download_url": rel.download_url,
+            "sha256": rel.sha256,
+            "updated_at": rel.updated_at.isoformat() if rel.updated_at else None,
+        }
+    finally:
+        db.close()
+
+
+@app.post("/api/superadmin/cashier-release/upload")
+async def upload_superadmin_cashier_release(
+    file: UploadFile = File(...),
+    version: str = Form("1.1.0"),
+    _: object = Depends(require_superadmin),
+):
+    import hashlib
+    from app.models import CashierRelease
+
+    orig = (file.filename or "billiard_cashier_win.zip").lower()
+    if not (orig.endswith(".zip") or orig.endswith(".exe")):
+        raise HTTPException(status_code=400, detail="Faqat .zip yoki .exe fayl yuklang")
+    ext = ".exe" if orig.endswith(".exe") else ".zip"
+    safe_ver = "".join(c for c in version.strip() if c.isalnum() or c in "._-") or "latest"
+    rel_dir = STATIC_DIR / "uploads" / "releases"
+    rel_dir.mkdir(parents=True, exist_ok=True)
+    filename = f"billiard_cashier_{safe_ver}{ext}"
+    dest = rel_dir / filename
+
+    h = hashlib.sha256()
+    with open(dest, "wb") as out:
+        while True:
+            chunk = await file.read(1024 * 1024)
+            if not chunk:
+                break
+            h.update(chunk)
+            out.write(chunk)
+    digest = h.hexdigest()
+    url_path = f"/static/uploads/releases/{filename}"
+
+    db = SessionLocal()
+    try:
+        rel = db.query(CashierRelease).order_by(CashierRelease.id.desc()).first()
+        if not rel:
+            rel = CashierRelease()
+            db.add(rel)
+        rel.version = version.strip()
+        rel.download_url = url_path
+        rel.sha256 = digest
+        db.commit()
+    finally:
+        db.close()
+
+    return {"download_url": url_path, "sha256": digest, "filename": filename}
 
 
 class PublicLeadIn(BaseModel):

@@ -456,3 +456,15 @@ class PublicLead(Base):
     tables_count = Column(Integer, default=4, nullable=False)
     status = Column(String(24), default="new", nullable=False)  # new | contacted | connected
     created_at = Column(DateTime, default=utcnow, nullable=False)
+
+
+class CashierRelease(Base):
+    __tablename__ = "cashier_releases"
+
+    id = Column(Integer, primary_key=True, index=True)
+    version = Column(String(32), default="1.1.0", nullable=False)
+    min_version = Column(String(32), default="1.0.0", nullable=False)
+    notes = Column(Text, default="", nullable=False)
+    download_url = Column(String(500), default="", nullable=False)
+    sha256 = Column(String(128), default="", nullable=False)
+    updated_at = Column(DateTime, default=utcnow, onupdate=utcnow, nullable=False)

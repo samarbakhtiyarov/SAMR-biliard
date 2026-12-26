@@ -363,6 +363,7 @@ function switchTab(tab) {
     'saas-plans': 'SaaS Obuna Tariflari',
     'saas-billing': 'To\'lovlar (SaaS)',
     'saas-leads': 'Arizalar (samr.uz)',
+    'cashier-release': 'Kassir Ilova (Yangilash)',
   };
   document.getElementById('page-title').textContent = L(tabTitles[tab] || tab, ({
     tables: isAdmin ? 'Живой контроль' : 'Столы',
@@ -382,6 +383,7 @@ function switchTab(tab) {
     'saas-plans': 'SaaS тарифы подписки',
     'saas-billing': 'Платежи (SaaS)',
     'saas-leads': 'Заявки (samr.uz)',
+    'cashier-release': 'Кассовое приложение',
   }[tab] || tab));
   window._currentTab = tab;
   if (tab === 'reports') loadReports();
@@ -399,6 +401,7 @@ function switchTab(tab) {
   if (tab === 'saas-plans') loadSaasPlans();
   if (tab === 'saas-billing') loadSaasBilling();
   if (tab === 'saas-leads') loadSaasLeads();
+  if (tab === 'cashier-release') loadCashierRelease();
 }
 
 async function enterApp() {
@@ -4268,4 +4271,63 @@ async function deleteSaasLead(id) {
   if (!confirm(L('Arizani o‘chirasizmi?', 'Удалить заявку?'))) return;
   await api(`/api/clubs/leads/${id}`, { method: 'DELETE' });
   await loadSaasLeads();
+}
+
+async function loadCashierRelease() {
+  try {
+    const r = await api('/api/superadmin/cashier-release');
+    document.getElementById('cr-version').value = r.version || '1.1.0';
+    document.getElementById('cr-min-version').value = r.min_version || '1.0.0';
+    document.getElementById('cr-notes').value = r.notes || '';
+    document.getElementById('cr-url').value = r.download_url || '';
+    document.getElementById('cr-sha256').value = r.sha256 || '';
+  } catch (e) {
+    showToast(e.message, true);
+  }
+}
+
+async function saveCashierRelease() {
+  const payload = {
+    version: document.getElementById('cr-version').value.trim(),
+    min_version: document.getElementById('cr-min-version').value.trim() || '1.0.0',
+    notes: document.getElementById('cr-notes').value.trim(),
+    download_url: document.getElementById('cr-url').value.trim(),
+    sha256: document.getElementById('cr-sha256').value.trim(),
+  };
+  if (!payload.version) {
+    showToast('Versiya raqamini kiriting!', true);
+    return;
+  }
+  await api('/api/superadmin/cashier-release', {
+    method: 'PUT',
+    body: JSON.stringify(payload),
+  });
+  showToast('Kassir ilovasi yangilanishi saqlandi!');
+}
+
+async function uploadCashierReleaseFile() {
+  const fileEl = document.getElementById('cr-file');
+  const file = fileEl.files && fileEl.files[0];
+  if (!file) {
+    showToast('.zip yoki .exe faylni tanlang!', true);
+    return;
+  }
+  const ver = document.getElementById('cr-version').value.trim() || '1.1.0';
+  const fd = new FormData();
+  fd.append('file', file);
+  fd.append('version', ver);
+  showToast('Fayl yuklanmoqda, kuting...');
+  const res = await fetch('/api/superadmin/cashier-release/upload', {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${state.token}` },
+    body: fd,
+  });
+  const data = await res.json();
+  if (!res.ok) {
+    showToast(data.detail || 'Yuklashda xatolik', true);
+    return;
+  }
+  document.getElementById('cr-url').value = data.download_url || '';
+  document.getElementById('cr-sha256').value = data.sha256 || '';
+  showToast('Fayl yuklandi va SHA-256 hisoblandi!');
 }
