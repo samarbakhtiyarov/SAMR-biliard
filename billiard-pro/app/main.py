@@ -325,6 +325,15 @@ def health():
     return {"status": "ok", "app": settings.app_name}
 
 
+@app.get("/api/app/version")
+def app_version():
+    return {
+        "version": "1.1.0",
+        "notes": "Z-hisobot cheki, stol taymeri, bron amallari, qarz cheki/tarixi, partiyalar",
+        "download_url": "https://biliard.samr.uz",
+    }
+
+
 class PublicLeadIn(BaseModel):
     name: str = Field(min_length=2, max_length=100)
     phone: str = Field(min_length=7, max_length=40)

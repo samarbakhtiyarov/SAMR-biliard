@@ -10,6 +10,7 @@ from app.auth import require_club_user
 from app.database import get_db
 from app.models import CashShift, Debtor, DebtTransaction, User
 from app.services.audit import log_action
+from app.services.relay import send_club_telegram_alert
 
 router = APIRouter(prefix="/api/debtors", tags=["Qarzdorlar"])
 
@@ -210,3 +211,24 @@ def list_debt_transactions(
         }
         for t in txs
     ]
+
+
+@router.post("/send-telegram-summary")
+def send_debtors_telegram_summary(
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_club_user),
+):
+    unpaid = (
+        db.query(Debtor)
+        .filter(Debtor.club_id == current_user.club_id, Debtor.total_debt > 0)
+        .order_by(Debtor.total_debt.desc())
+        .all()
+    )
+    total = sum(d.total_debt for d in unpaid)
+    lines = [f"📋 QARZDORLAR HISOBOTI ({len(unpaid)} ta · Jami: {total:,.0f} so'm)"]
+    for idx, d in enumerate(unpaid[:20], start=1):
+        lines.append(f"{idx}. {d.full_name} ({d.phone}): {d.total_debt:,.0f} so'm")
+    if len(unpaid) > 20:
+        lines.append(f"... va yana {len(unpaid) - 20} ta qarzdor")
+    send_club_telegram_alert(db, current_user.club_id, "\n".join(lines))
+    return {"ok": True, "count": len(unpaid), "total": total}
