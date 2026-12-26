@@ -368,9 +368,36 @@ class CashierReleaseIn(BaseModel):
     sha256: str = Field(default="", max_length=128)
 
 
+def _serialize_release(rel) -> dict:
+    return {
+        "id": rel.id,
+        "version": rel.version,
+        "min_version": rel.min_version,
+        "notes": rel.notes,
+        "download_url": rel.download_url,
+        "sha256": rel.sha256,
+        "updated_at": rel.updated_at.isoformat() if rel.updated_at else None,
+    }
+
+
+@app.get("/api/app/releases")
+def app_releases():
+    from app.models import CashierRelease
+
+    db = SessionLocal()
+    try:
+        rows = db.query(CashierRelease).order_by(CashierRelease.id.desc()).all()
+        return [_serialize_release(r) for r in rows]
+    finally:
+        db.close()
+
+
 @app.get("/api/superadmin/cashier-release")
 def get_superadmin_cashier_release(_: object = Depends(require_superadmin)):
-    return app_version()
+    return {
+        **app_version(),
+        "releases": app_releases(),
+    }
 
 
 @app.put("/api/superadmin/cashier-release")
@@ -379,25 +406,34 @@ def update_superadmin_cashier_release(data: CashierReleaseIn, _: object = Depend
 
     db = SessionLocal()
     try:
-        rel = db.query(CashierRelease).order_by(CashierRelease.id.desc()).first()
+        ver = data.version.strip()
+        rel = db.query(CashierRelease).filter(CashierRelease.version == ver).first()
         if not rel:
-            rel = CashierRelease()
+            rel = CashierRelease(version=ver)
             db.add(rel)
-        rel.version = data.version.strip()
         rel.min_version = data.min_version.strip() or "1.0.0"
         rel.notes = data.notes.strip()
         rel.download_url = data.download_url.strip()
         rel.sha256 = data.sha256.strip()
         db.commit()
         db.refresh(rel)
-        return {
-            "version": rel.version,
-            "min_version": rel.min_version,
-            "notes": rel.notes,
-            "download_url": rel.download_url,
-            "sha256": rel.sha256,
-            "updated_at": rel.updated_at.isoformat() if rel.updated_at else None,
-        }
+        return _serialize_release(rel)
+    finally:
+        db.close()
+
+
+@app.delete("/api/superadmin/cashier-release/{release_id}")
+def delete_superadmin_cashier_release(release_id: int, _: object = Depends(require_superadmin)):
+    from app.models import CashierRelease
+
+    db = SessionLocal()
+    try:
+        rel = db.query(CashierRelease).filter(CashierRelease.id == release_id).first()
+        if not rel:
+            raise HTTPException(status_code=404, detail="Versiya topilmadi")
+        db.delete(rel)
+        db.commit()
+        return {"ok": True}
     finally:
         db.close()
 

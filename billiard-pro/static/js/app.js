@@ -4281,9 +4281,29 @@ async function loadCashierRelease() {
     document.getElementById('cr-notes').value = r.notes || '';
     document.getElementById('cr-url').value = r.download_url || '';
     document.getElementById('cr-sha256').value = r.sha256 || '';
+    const tbody = document.getElementById('cr-history-tbody');
+    const list = r.releases || [];
+    if (tbody) {
+      tbody.innerHTML = list.length
+        ? list.map((rel) => `
+          <tr>
+            <td><b>v${esc(rel.version)}</b></td>
+            <td style="font-size:12px;color:var(--muted);">${esc(rel.notes || '-')}</td>
+            <td>${rel.download_url ? `<a href="${esc(rel.download_url)}" target="_blank" style="color:var(--primary-bright);font-weight:600;">⬇ Yuklash</a>` : '-'}</td>
+            <td><button class="btn btn-danger-soft btn-sm" onclick="deleteCashierRelease(${rel.id})">✕</button></td>
+          </tr>
+        `).join('')
+        : '<tr><td colspan="4" style="text-align:center;color:var(--muted);">Hali versiya saqlanmagan</td></tr>';
+    }
   } catch (e) {
     showToast(e.message, true);
   }
+}
+
+async function deleteCashierRelease(id) {
+  if (!confirm('Ushbu versiyani tarixdan o‘chirasizmi?')) return;
+  await api(`/api/superadmin/cashier-release/${id}`, { method: 'DELETE' });
+  await loadCashierRelease();
 }
 
 async function saveCashierRelease() {
@@ -4303,6 +4323,7 @@ async function saveCashierRelease() {
     body: JSON.stringify(payload),
   });
   showToast('Kassir ilovasi yangilanishi saqlandi!');
+  await loadCashierRelease();
 }
 
 async function uploadCashierReleaseFile() {
