@@ -451,8 +451,8 @@ async def upload_superadmin_cashier_release(
     from app.models import CashierRelease
 
     orig = (file.filename or "billiard_cashier_win.zip").lower()
-    if not (orig.endswith(".zip") or orig.endswith(".exe")):
-        raise HTTPException(status_code=400, detail="Faqat .zip yoki .exe fayl yuklang")
+    if not (orig.endswith(".zip") or orig.endswith(".exe") or orig.endswith(".apk")):
+        raise HTTPException(status_code=400, detail="Faqat .zip, .exe yoki .apk fayl yuklang")
 
     homelab_url = os.getenv("HOMELAB_RELEASE_URL", "").strip().rstrip("/")
     homelab_pub = os.getenv("HOMELAB_RELEASE_PUBLIC_URL", "https://yangi-versiya.samr.uz").strip().rstrip("/")
@@ -476,7 +476,7 @@ async def upload_superadmin_cashier_release(
             "filename": data.get("filename", ""),
         }
 
-    ext = ".exe" if orig.endswith(".exe") else ".zip"
+    ext = ".apk" if orig.endswith(".apk") else (".exe" if orig.endswith(".exe") else ".zip")
     safe_ver = "".join(c for c in version.strip() if c.isalnum() or c in "._-") or "latest"
     rel_dir = STATIC_DIR / "uploads" / "releases"
     rel_dir.mkdir(parents=True, exist_ok=True)
