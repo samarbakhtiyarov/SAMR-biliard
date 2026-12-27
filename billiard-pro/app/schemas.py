@@ -87,6 +87,7 @@ class TableUpdate(BaseModel):
 class SessionStartRequest(BaseModel):
     mode: str = "open"  # open | fixed_minutes
     target_minutes: Optional[int] = None
+    started_at: Optional[datetime] = None
     notes: Optional[str] = None
 
 
@@ -98,6 +99,7 @@ class SessionStopRequest(BaseModel):
     vip_customer_id: Optional[int] = None
     debtor_name: Optional[str] = None
     debtor_phone: Optional[str] = None
+    ended_at: Optional[datetime] = None
     notes: Optional[str] = None
 
 

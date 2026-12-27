@@ -226,6 +226,10 @@ def start_session(
         db.flush()
 
     now_dt = utcnow()
+    if data.started_at is not None:
+        cand = data.started_at.replace(tzinfo=None)
+        if cand <= now_dt:
+            now_dt = cand
     session = GameSession(
         club_id=current_user.club_id,
         table_id=table.id,
@@ -279,6 +283,10 @@ def stop_session(
         raise HTTPException(status_code=400, detail="Bu stolda faol o'yin yo'q")
 
     ended_at = utcnow()
+    if data.ended_at is not None:
+        cand_end = data.ended_at.replace(tzinfo=None)
+        if cand_end >= session.started_at and cand_end <= ended_at:
+            ended_at = cand_end
     elapsed_minutes, table_amount = calculate_table_charge(session.started_at, ended_at, table.tariff)
     bar_amount = sum(o.total_price for o in session.bar_orders)
 
