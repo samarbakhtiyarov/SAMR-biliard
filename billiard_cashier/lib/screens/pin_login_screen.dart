@@ -1,3 +1,5 @@
+import 'dart:async';
+import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../models/models.dart';
@@ -51,28 +53,8 @@ class _PinLoginScreenState extends State<PinLoginScreen> {
       Cashier? cashier;
       String? apiError;
 
-      // 1. Local-first: avval lokal bazadan tekshiramiz (0ms kirish)
-      cashier = await DatabaseService.instance.authenticateByPin(_pin);
-
-      if (cashier != null) {
-        // Lokal bazada topildi — internet bo'lsa orqa fonda token va katalogni yangilaymiz
-        if (SyncService.instance.isOnline.value) {
-          ApiService.instance
-              .loginWithPin(clubCode: _clubCode, pin: _pin)
-              .then((_) {
-            Future.wait([
-              ApiService.instance.fetchTables(),
-              ApiService.instance.fetchBarItems(),
-            ]).then((res) {
-              DatabaseService.instance.syncCatalogFromServer(
-                tablesJson: res[0],
-                barJson: res[1],
-              );
-            }).catchError((_) {});
-          }).catchError((_) {});
-        }
-      } else if (SyncService.instance.isOnline.value) {
-        // 2. Lokal bazada yo'q (yangi kassir) — serverdan tekshiramiz
+      if (SyncService.instance.isOnline.value) {
+        // 1. Internet bo'lsa DOIM server bazasidan tekshiramiz (yangi/o'zgargan/bloklangan PIN)
         try {
           final data = await ApiService.instance.loginWithPin(
             clubCode: _clubCode,
@@ -87,18 +69,41 @@ class _PinLoginScreenState extends State<PinLoginScreen> {
               role: (user['role'] as String?) ?? 'cashier',
             );
             await DatabaseService.instance.cacheCashier(cashier);
-            Future.wait([
-              ApiService.instance.fetchTables(),
-              ApiService.instance.fetchBarItems(),
-            ]).then((res) {
-              DatabaseService.instance.syncCatalogFromServer(
-                tablesJson: res[0],
-                barJson: res[1],
-              );
-            }).catchError((_) {});
+            unawaited(
+              Future.wait([
+                ApiService.instance.fetchTables(),
+                ApiService.instance.fetchBarItems(),
+              ]).then((res) {
+                DatabaseService.instance.syncCatalogFromServer(
+                  tablesJson: res[0],
+                  barJson: res[1],
+                );
+              }).catchError((_) {}),
+            );
           }
+        } on TimeoutException {
+          cashier = await DatabaseService.instance.authenticateByPin(_pin);
+          if (cashier != null) ApiService.instance.rememberPinCredentials(_clubCode, _pin);
+        } on SocketException {
+          cashier = await DatabaseService.instance.authenticateByPin(_pin);
+          if (cashier != null) ApiService.instance.rememberPinCredentials(_clubCode, _pin);
         } catch (e) {
+          // Server PINni rad etdi (noto'g'ri PIN, bloklangan yoki o'zgartirilgan) -> eski keshni o'chiramiz
+          await DatabaseService.instance.deleteCashierByPin(_pin);
           apiError = e.toString().replaceFirst('Exception: ', '');
+        }
+      } else {
+        // 2. Oflayn rejim: avval serverdan olingan lokal keshdan tekshiramiz
+        cashier = await DatabaseService.instance.authenticateByPin(_pin);
+        if (cashier != null) {
+          ApiService.instance.rememberPinCredentials(_clubCode, _pin);
+        } else {
+          final hasCached = await DatabaseService.instance.hasAnyCashier();
+          if (!hasCached) {
+            apiError = _lang == 'UZ'
+                ? 'Birinchi marta kirish uchun internet kerak (xodimlar bazadan yuklanadi)'
+                : 'Для первого входа нужен интернет (сотрудники загружаются с сервера)';
+          }
         }
       }
 
@@ -218,27 +223,102 @@ class _PinLoginScreenState extends State<PinLoginScreen> {
           ),
           child: Center(
             child: SingleChildScrollView(
-              padding: const EdgeInsets.all(16),
-              child: Container(
-                width: 860,
-                height: 520,
-                decoration: BoxDecoration(
-                  color: const Color(0xFF0C1511),
-                  borderRadius: BorderRadius.circular(20),
-                  border: Border.all(color: const Color(0xFF1A2922)),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withValues(alpha: 0.45),
-                      blurRadius: 32,
-                      offset: const Offset(0, 12),
+              padding: EdgeInsets.all(MediaQuery.of(context).size.width < 760 ? 12 : 16),
+              child: LayoutBuilder(
+                builder: (ctx, _) {
+                  final isMobile = MediaQuery.of(ctx).size.width < 760;
+                  final langSwitcher = Container(
+                    padding: const EdgeInsets.all(3),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFF111D18),
+                      borderRadius: BorderRadius.circular(8),
+                      border: Border.all(color: const Color(0xFF1E2E26)),
                     ),
-                  ],
-                ),
-                child: Row(
-                  children: [
-                    // Left Panel (50%)
-                    Expanded(
-                      child: Container(
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        _LangBtn(
+                          label: "O'Z",
+                          active: _lang == 'UZ',
+                          onTap: () => setState(() => _lang = 'UZ'),
+                        ),
+                        _LangBtn(
+                          label: 'РУ',
+                          active: _lang == 'RU',
+                          onTap: () => setState(() => _lang = 'RU'),
+                        ),
+                      ],
+                    ),
+                  );
+                  final mobileHeader = Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                    decoration: const BoxDecoration(
+                      gradient: RadialGradient(
+                        center: Alignment(-0.5, -0.5),
+                        radius: 1.1,
+                        colors: [
+                          Color(0xFF11291D),
+                          Color(0xFF0C1511),
+                        ],
+                      ),
+                      borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+                    ),
+                    child: Row(
+                      children: [
+                        Container(
+                          width: 40,
+                          height: 40,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            border: Border.all(color: const Color(0xFF10B981).withValues(alpha: 0.45), width: 1.5),
+                          ),
+                          clipBehavior: Clip.antiAlias,
+                          child: Image.asset('assets/images/logo.jpg', fit: BoxFit.cover),
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              RichText(
+                                text: const TextSpan(
+                                  style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold),
+                                  children: [
+                                    TextSpan(text: 'SAMR ', style: TextStyle(color: Colors.white)),
+                                    TextSpan(text: 'Biliard', style: TextStyle(color: Color(0xFF10B981))),
+                                  ],
+                                ),
+                              ),
+                              const SizedBox(height: 2),
+                              InkWell(
+                                onTap: _changeClubDialog,
+                                borderRadius: BorderRadius.circular(6),
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    const Icon(Icons.circle, size: 7, color: Color(0xFF10B981)),
+                                    const SizedBox(width: 5),
+                                    Flexible(
+                                      child: Text(
+                                        '$_clubName • #$_clubCode',
+                                        style: const TextStyle(fontSize: 11.5, color: Color(0xFF9BB0A5), fontWeight: FontWeight.w500),
+                                        overflow: TextOverflow.ellipsis,
+                                      ),
+                                    ),
+                                    const SizedBox(width: 4),
+                                    const Icon(Icons.keyboard_arrow_down_rounded, size: 15, color: Color(0xFF10B981)),
+                                  ],
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        langSwitcher,
+                      ],
+                    ),
+                  );
+                  final leftBrand = Container(
                         padding: const EdgeInsets.all(36),
                         decoration: const BoxDecoration(
                           gradient: RadialGradient(
@@ -316,9 +396,9 @@ class _PinLoginScreenState extends State<PinLoginScreen> {
                                 ],
                               ),
                             ),
-                            const Spacer(),
+                            if (isMobile) const SizedBox(height: 12) else const Spacer(),
                             const Text(
-                              'SAMR BILIARD AUTOMATION OS • DESKTOP CASHIER V1.0.0',
+                              'SAMR BILIARD AUTOMATION OS • DESKTOP CASHIER V1.1.0',
                               style: TextStyle(
                                 fontSize: 10,
                                 letterSpacing: 0.8,
@@ -327,49 +407,23 @@ class _PinLoginScreenState extends State<PinLoginScreen> {
                             ),
                           ],
                         ),
-                      ),
-                    ),
-                    // Vertical Divider
-                    Container(width: 1, color: const Color(0xFF1A2922)),
-                    // Right Panel (50%)
-                    Expanded(
-                      child: SingleChildScrollView(
-                        padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 20),
+                      );
+                    final rightAuth = SingleChildScrollView(
+                        padding: EdgeInsets.symmetric(horizontal: isMobile ? 16 : 28, vertical: isMobile ? 16 : 20),
                         child: Column(
                           children: [
-                            // Top-right language switcher
-                            Align(
-                              alignment: Alignment.centerRight,
-                              child: Container(
-                                padding: const EdgeInsets.all(3),
-                                decoration: BoxDecoration(
-                                  color: const Color(0xFF111D18),
-                                  borderRadius: BorderRadius.circular(8),
-                                  border: Border.all(color: const Color(0xFF1E2E26)),
-                                ),
-                                child: Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    _LangBtn(
-                                      label: "O'Z",
-                                      active: _lang == 'UZ',
-                                      onTap: () => setState(() => _lang = 'UZ'),
-                                    ),
-                                    _LangBtn(
-                                      label: 'РУ',
-                                      active: _lang == 'RU',
-                                      onTap: () => setState(() => _lang = 'RU'),
-                                    ),
-                                  ],
-                                ),
+                            if (!isMobile) ...[
+                              Align(
+                                alignment: Alignment.centerRight,
+                                child: langSwitcher,
                               ),
-                            ),
-                            const SizedBox(height: 16),
+                              const SizedBox(height: 16),
+                            ],
                             Text(
                               _lang == 'UZ' ? 'PIN-kodni kiriting' : 'Введите PIN-код',
-                              style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: Colors.white),
+                              style: TextStyle(fontSize: isMobile ? 18 : 20, fontWeight: FontWeight.bold, color: Colors.white),
                             ),
-                            const SizedBox(height: 6),
+                            const SizedBox(height: 4),
                             Text(
                               _lang == 'UZ'
                                   ? 'Tizimga kirish uchun 4 xonali PIN kodingizni kiriting'
@@ -377,7 +431,7 @@ class _PinLoginScreenState extends State<PinLoginScreen> {
                               style: const TextStyle(color: Color(0xFF8FA399), fontSize: 12),
                               textAlign: TextAlign.center,
                             ),
-                            const SizedBox(height: 20),
+                            SizedBox(height: isMobile ? 14 : 20),
                             Row(
                               mainAxisAlignment: MainAxisAlignment.center,
                               children: List.generate(4, (i) {
@@ -454,10 +508,41 @@ class _PinLoginScreenState extends State<PinLoginScreen> {
                             ),
                           ],
                         ),
-                      ),
+                      );
+                  return Container(
+                    width: isMobile ? double.infinity : 860,
+                    height: isMobile ? null : 520,
+                    constraints: isMobile ? const BoxConstraints(maxWidth: 440) : const BoxConstraints(),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFF0C1511),
+                      borderRadius: BorderRadius.circular(20),
+                      border: Border.all(color: const Color(0xFF1A2922)),
+                      boxShadow: [
+                        BoxShadow(
+                          color: Colors.black.withValues(alpha: 0.45),
+                          blurRadius: 32,
+                          offset: const Offset(0, 12),
+                        ),
+                      ],
                     ),
-                  ],
-                ),
+                    child: isMobile
+                        ? Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              mobileHeader,
+                              Container(height: 1, color: const Color(0xFF1A2922)),
+                              rightAuth,
+                            ],
+                          )
+                        : Row(
+                            children: [
+                              Expanded(child: leftBrand),
+                              Container(width: 1, color: const Color(0xFF1A2922)),
+                              Expanded(child: rightAuth),
+                            ],
+                          ),
+                  );
+                },
               ),
             ),
           ),

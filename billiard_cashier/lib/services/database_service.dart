@@ -38,6 +38,9 @@ class DatabaseService {
         try {
           await db.execute('ALTER TABLE menu_items ADD COLUMN stock_quantity INTEGER DEFAULT 0');
         } catch (_) {}
+        try {
+          await db.execute("ALTER TABLE menu_items ADD COLUMN image_url TEXT DEFAULT ''");
+        } catch (_) {}
         await db.execute('''
           CREATE TABLE IF NOT EXISTS app_settings (
             key TEXT PRIMARY KEY,
@@ -83,6 +86,21 @@ class DatabaseService {
             created_at TEXT NOT NULL
           )
         ''');
+        await db.execute('''
+          CREATE TABLE IF NOT EXISTS app_meta (
+            key TEXT PRIMARY KEY,
+            value TEXT NOT NULL
+          )
+        ''');
+        try {
+          await db.execute('ALTER TABLE sessions ADD COLUMN night_rate INTEGER NOT NULL DEFAULT 0');
+        } catch (_) {}
+        try {
+          await db.execute('ALTER TABLE sessions ADD COLUMN target_minutes INTEGER');
+        } catch (_) {}
+        try {
+          await db.delete('cashiers', where: 'id IN (?, ?)', whereArgs: ['c-1', 'c-2']);
+        } catch (_) {}
       },
       onCreate: (db, version) async {
         await db.execute('''
@@ -111,6 +129,8 @@ class DatabaseService {
             started_at TEXT NOT NULL,
             ended_at TEXT,
             hourly_rate INTEGER NOT NULL,
+            night_rate INTEGER NOT NULL DEFAULT 0,
+            target_minutes INTEGER,
             table_total INTEGER NOT NULL DEFAULT 0,
             bar_total INTEGER NOT NULL DEFAULT 0,
             payment_method TEXT,
@@ -156,14 +176,7 @@ class DatabaseService {
   }
 
   Future<void> _seedInitialData(Database db) async {
-    final cashiers = [
-      Cashier(id: 'c-1', name: 'Kassir 1', pin: '1111', role: 'cashier'),
-      Cashier(id: 'c-2', name: 'Kassir 2', pin: '2222', role: 'cashier'),
-    ];
-    for (final c in cashiers) {
-      await db.insert('cashiers', c.toMap());
-    }
-
+    // Standart demo PIN kodlar kiritilmaydi — kassirlar birinchi marta server bazasidan olinadi.
     final tables = [
       BilliardTable(id: 't-1', name: 'Stol #1', type: 'Oddiy', hourlyRate: 40000),
       BilliardTable(id: 't-2', name: 'Stol #2', type: 'Oddiy', hourlyRate: 40000),
@@ -279,7 +292,9 @@ class DatabaseService {
       tableId: table.id,
       cashierId: cashier.id,
       startedAt: DateTime.now(),
-      hourlyRate: table.currentRate,
+      hourlyRate: table.hourlyRate,
+      nightRate: table.nightRate,
+      targetMinutes: targetMinutes,
       status: 'active',
     );
     await database.insert('sessions', session.toMap());
@@ -301,18 +316,30 @@ class DatabaseService {
     required BilliardTable targetTable,
   }) async {
     final database = await db;
-    await database.update(
+    final updatedCount = await database.update(
       'sessions',
-      {'table_id': targetTable.id, 'hourly_rate': targetTable.currentRate},
+      {'table_id': targetTable.id, 'hourly_rate': targetTable.hourlyRate},
       where: 'id = ?',
       whereArgs: [session.id],
     );
+    if (updatedCount == 0) {
+      await database.update(
+        'sessions',
+        {'table_id': targetTable.id, 'hourly_rate': targetTable.hourlyRate},
+        where: 'table_id = ? AND status = ?',
+        whereArgs: [session.tableId, 'active'],
+      );
+    }
     await _enqueueSync(
       database,
       entityType: 'session',
       entityId: session.id,
       action: 'transfer',
-      payload: {'session_id': session.id, 'target_table_id': targetTable.id},
+      payload: {
+        'session_id': session.id,
+        'table_id': session.tableId,
+        'target_table_id': targetTable.id,
+      },
     );
   }
 
@@ -385,11 +412,15 @@ class DatabaseService {
     required TableSession session,
     required String paymentMethod,
     int discountPercent = 0,
+    String? debtorName,
+    String? debtorPhone,
+    DateTime? endedAt,
   }) async {
     final database = await db;
-    final now = DateTime.now();
+    final now = endedAt ?? DateTime.now();
     final rawTableTotal = session.calculateLiveTableAmount(now);
-    final tableTotal = (rawTableTotal * (100 - discountPercent) / 100).round();
+    final discountedRaw = rawTableTotal * (100 - discountPercent) / 100.0;
+    final tableTotal = (discountedRaw / 100.0).round() * 100;
     final closed = TableSession(
       id: session.id,
       tableId: session.tableId,
@@ -397,23 +428,35 @@ class DatabaseService {
       startedAt: session.startedAt,
       endedAt: now,
       hourlyRate: session.hourlyRate,
+      nightRate: session.nightRate,
+      targetMinutes: session.targetMinutes,
       tableTotal: tableTotal,
       barTotal: session.barTotal,
       paymentMethod: paymentMethod,
       status: 'closed',
     );
+    // Ensure any local orphan active row for this table is marked closed, and upsert
+    // closed.id so getClosedSessionIds() always knows this session (even if started on server).
     await database.update(
       'sessions',
-      closed.toMap(),
-      where: 'id = ?',
-      whereArgs: [session.id],
+      {'status': 'closed', 'ended_at': now.toIso8601String()},
+      where: 'table_id = ? AND status = ?',
+      whereArgs: [session.tableId, 'active'],
     );
+    await database.insert(
+      'sessions',
+      closed.toMap(),
+      conflictAlgorithm: ConflictAlgorithm.replace,
+    );
+    final closePayload = Map<String, dynamic>.from(closed.toMap());
+    if (debtorName != null && debtorName.isNotEmpty) closePayload['debtor_name'] = debtorName;
+    if (debtorPhone != null && debtorPhone.isNotEmpty) closePayload['debtor_phone'] = debtorPhone;
     await _enqueueSync(
       database,
       entityType: 'session',
       entityId: closed.id,
       action: 'close',
-      payload: closed.toMap(),
+      payload: closePayload,
     );
     return closed;
   }
@@ -430,6 +473,18 @@ class DatabaseService {
       0,
       (sum, r) => sum + (r['table_total'] as int? ?? 0) + (r['bar_total'] as int? ?? 0),
     );
+  }
+
+  Future<Map<String, int>> getAllSessionOrderTotals() async {
+    final database = await db;
+    final rows = await database.rawQuery(
+      'SELECT session_id, COALESCE(SUM(price * quantity), 0) AS total FROM order_items GROUP BY session_id',
+    );
+    return {
+      for (final r in rows)
+        if (r['session_id'] != null)
+          r['session_id'].toString(): (r['total'] as num?)?.toInt() ?? 0,
+    };
   }
 
   Future<List<TableSession>> getClosedSessions({int limit = 50}) async {
@@ -520,7 +575,8 @@ class DatabaseService {
             'name': (m['name'] as String?) ?? 'Mahsulot',
             'category': cat,
             'price': ((m['price'] as num?) ?? 0).round(),
-            'stock_quantity': ((m['stock_quantity'] as num?) ?? (m['stock'] as num?) ?? 0).round(),
+            'stock_quantity': ((m['stock_qty'] as num?) ?? (m['stock_quantity'] as num?) ?? (m['stock'] as num?) ?? 0).round(),
+            'image_url': (m['image_url'] as String?) ?? '',
           });
         }
       }
@@ -597,7 +653,7 @@ class DatabaseService {
           'table_id': m['table_id']?.toString() ?? '',
           'table_name': m['table_name']?.toString() ?? '',
           'customer_name': (m['customer_name'] as String?) ?? '',
-          'customer_phone': (m['customer_phone'] as String?) ?? '',
+          'customer_phone': (m['phone'] as String?) ?? (m['customer_phone'] as String?) ?? '',
           'reserved_for': (m['reserved_for'] as String?) ?? '',
           'status': (m['status'] as String?) ?? 'confirmed',
         });
@@ -654,15 +710,31 @@ class DatabaseService {
         final m = d as Map<String, dynamic>;
         await txn.insert('debtors', {
           'id': m['id'].toString(),
-          'customer_name': (m['customer_name'] as String?) ?? 'Qarzdor',
-          'customer_phone': (m['customer_phone'] as String?) ?? '',
-          'amount': ((m['amount'] as num?) ?? 0).round(),
+          'customer_name': (m['full_name'] as String?) ?? (m['customer_name'] as String?) ?? 'Qarzdor',
+          'customer_phone': (m['phone'] as String?) ?? (m['customer_phone'] as String?) ?? '',
+          'amount': ((m['total_debt'] as num?) ?? (m['amount'] as num?) ?? 0).round(),
           'paid_amount': ((m['paid_amount'] as num?) ?? 0).round(),
           'status': (m['status'] as String?) ?? 'open',
           'created_at': (m['created_at'] as String?) ?? DateTime.now().toIso8601String(),
         });
       }
     });
+  }
+
+  Future<void> setMeta(String key, String value) async {
+    final database = await db;
+    await database.insert(
+      'app_meta',
+      {'key': key, 'value': value},
+      conflictAlgorithm: ConflictAlgorithm.replace,
+    );
+  }
+
+  Future<String?> getMeta(String key) async {
+    final database = await db;
+    final rows = await database.query('app_meta', where: 'key = ?', whereArgs: [key], limit: 1);
+    if (rows.isEmpty) return null;
+    return rows.first['value'] as String?;
   }
 
   // --- Offline Shift Expenses & Bar Sales ---
@@ -707,6 +779,22 @@ class DatabaseService {
       'UPDATE menu_items SET stock_quantity = MAX(0, COALESCE(stock_quantity, 0) - ?) WHERE id = ?',
       [qty, id],
     );
+  }
+
+  Future<bool> hasAnyCashier() async {
+    final database = await db;
+    final rows = await database.query('cashiers', limit: 1);
+    return rows.isNotEmpty;
+  }
+
+  Future<void> deleteCashierByPin(String pin) async {
+    final database = await db;
+    await database.delete('cashiers', where: 'pin = ?', whereArgs: [pin]);
+  }
+
+  Future<void> deleteCashierById(String id) async {
+    final database = await db;
+    await database.delete('cashiers', where: 'id = ?', whereArgs: [id]);
   }
 
   Future<void> clearClubCache() async {

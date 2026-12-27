@@ -70,9 +70,11 @@ class TableSession {
   final DateTime startedAt;
   final DateTime? endedAt;
   final int hourlyRate;
+  final int nightRate;
+  final int? targetMinutes;
   final int tableTotal;
   final int barTotal;
-  final String? paymentMethod; // 'cash' | 'card'
+  final String? paymentMethod; // 'cash' | 'card' | 'transfer' | 'debt'
   final String status; // 'active' | 'closed'
 
   TableSession({
@@ -82,21 +84,36 @@ class TableSession {
     required this.startedAt,
     this.endedAt,
     required this.hourlyRate,
+    int? nightRate,
+    this.targetMinutes,
     this.tableTotal = 0,
     this.barTotal = 0,
     this.paymentMethod,
     this.status = 'active',
-  });
+  }) : nightRate = nightRate ?? hourlyRate;
 
   int get grandTotal => tableTotal + barTotal;
 
   int calculateLiveTableAmount(DateTime now) {
     final end = endedAt ?? now;
-    final seconds = end.difference(startedAt).inSeconds;
-    if (seconds <= 0) return 0;
-    // Round up to nearest 100 UZS
-    final raw = (seconds / 3600.0) * hourlyRate;
-    return ((raw / 100).ceil()) * 100;
+    final totalSecs = end.difference(startedAt).inSeconds;
+    if (totalSecs <= 0) return 0;
+
+    var remaining = totalSecs.clamp(0, 3600 * 72);
+    var cursor = startedAt;
+    var total = 0.0;
+    while (remaining > 0) {
+      final nextHour = DateTime(cursor.year, cursor.month, cursor.day, cursor.hour).add(const Duration(hours: 1));
+      final diff = nextHour.difference(cursor).inSeconds;
+      final secsInHour = remaining < (diff > 0 ? diff : 1) ? remaining : (diff > 0 ? diff : 1);
+      final isDay = cursor.hour >= 8 && cursor.hour < 18;
+      final rate = isDay ? hourlyRate : nightRate;
+      total += (secsInHour / 3600.0) * rate;
+      cursor = cursor.add(Duration(seconds: secsInHour));
+      remaining -= secsInHour;
+    }
+    final rounded = (total / 100.0).round() * 100;
+    return (rounded == 0 && total > 0) ? 100 : rounded;
   }
 
   factory TableSession.fromMap(Map<String, dynamic> map) => TableSession(
@@ -108,6 +125,10 @@ class TableSession {
             ? DateTime.parse(map['ended_at'] as String)
             : null,
         hourlyRate: map['hourly_rate'] as int,
+        nightRate: (map['night_rate'] as int?) != null && (map['night_rate'] as int) > 0
+            ? map['night_rate'] as int
+            : map['hourly_rate'] as int,
+        targetMinutes: map['target_minutes'] as int?,
         tableTotal: map['table_total'] as int? ?? 0,
         barTotal: map['bar_total'] as int? ?? 0,
         paymentMethod: map['payment_method'] as String?,
@@ -121,6 +142,8 @@ class TableSession {
         'started_at': startedAt.toIso8601String(),
         'ended_at': endedAt?.toIso8601String(),
         'hourly_rate': hourlyRate,
+        'night_rate': nightRate,
+        'target_minutes': targetMinutes,
         'table_total': tableTotal,
         'bar_total': barTotal,
         'payment_method': paymentMethod,
@@ -133,6 +156,7 @@ class MenuItem {
   final String name;
   final String category;
   final int price;
+  final int? stockQuantity;
   final String imageUrl;
 
   MenuItem({
@@ -140,6 +164,7 @@ class MenuItem {
     required this.name,
     required this.category,
     required this.price,
+    this.stockQuantity,
     this.imageUrl = '',
   });
 
@@ -148,6 +173,7 @@ class MenuItem {
         name: map['name'] as String,
         category: map['category'] as String,
         price: map['price'] as int,
+        stockQuantity: (map['stock_quantity'] as num?)?.toInt(),
         imageUrl: (map['image_url'] as String?) ?? '',
       );
 
@@ -156,6 +182,7 @@ class MenuItem {
         'name': name,
         'category': category,
         'price': price,
+        if (stockQuantity != null) 'stock_quantity': stockQuantity,
         'image_url': imageUrl,
       };
 }
