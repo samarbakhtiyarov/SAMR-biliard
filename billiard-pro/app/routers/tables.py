@@ -4,7 +4,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session, joinedload
 
-from app.auth import require_admin, require_club_user
+from app.auth import require_admin, require_club_user, require_club_user_allow_expired
 from app.config import uz_now
 from app.database import get_db
 from app.models import (
@@ -258,7 +258,7 @@ def stop_session(
     table_id: int,
     data: SessionStopRequest,
     db: Session = Depends(get_db),
-    current_user: User = Depends(require_club_user),
+    current_user: User = Depends(require_club_user_allow_expired),
 ):
     table = (
         db.query(BilliardTable)
@@ -396,7 +396,7 @@ def cancel_session(
     table_id: int,
     data: CancelSessionRequest = CancelSessionRequest(),
     db: Session = Depends(get_db),
-    current_user: User = Depends(require_club_user),
+    current_user: User = Depends(require_club_user_allow_expired),
 ):
     table = (
         db.query(BilliardTable)

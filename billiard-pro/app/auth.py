@@ -145,6 +145,15 @@ def require_club_user(current_user: User = Depends(get_current_user)) -> User:
     return current_user
 
 
+def require_club_user_allow_expired(current_user: User = Depends(get_current_user_allow_expired)) -> User:
+    if current_user.club_id is None or current_user.role == "superadmin":
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Bu amal faqat klub xodimlari uchun",
+        )
+    return current_user
+
+
 def require_superadmin(current_user: User = Depends(get_current_user)) -> User:
     if not settings.enable_superadmin_login:
         raise HTTPException(
