@@ -294,7 +294,7 @@
             <div class="bar-mobile-sticky-top">
               <div class="bar-search-wrap">
                 <svg class="bar-search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-                <input type="text" id="bar-pos-search" class="search-input bar-pos-search" placeholder="Mahsulot qidirish..." oninput="renderBarPosPicker()" />
+                <input type="text" id="bar-pos-search" class="search-input bar-pos-search" placeholder="Mahsulot qidirish yoki shtrix-kod..." oninput="renderBarPosPicker()" onkeydown="handleBarSearchKey(event)" />
               </div>
               <div id="bar-pos-header" class="bar-pos-cats"></div>
             </div>
@@ -1338,6 +1338,10 @@
         <div class="form-group"><label>Variant (ixtiyoriy)</label><input type="text" id="item-variant" placeholder="Masalan: 0.5L" /></div>
       </div>
       <div class="form-group">
+        <label>Shtrix-kod (Barcode, ixtiyoriy)</label>
+        <input type="text" id="item-barcode" placeholder="Skanerlang yoki kodni kiriting..." />
+      </div>
+      <div class="form-group">
         <label>Mahsulot rasmi havolasi (URL, ixtiyoriy)</label>
         <input type="url" id="item-image-url" placeholder="https://..." />
       </div>
@@ -1495,6 +1499,10 @@
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
         <div class="form-group"><label>Guruh nomi (ixtiyoriy)</label><input type="text" id="edit-item-group" placeholder="Masalan: Coca-Cola" /></div>
         <div class="form-group"><label>Variant (ixtiyoriy)</label><input type="text" id="edit-item-variant" placeholder="Masalan: 0.5L" /></div>
+      </div>
+      <div class="form-group">
+        <label>Shtrix-kod (Barcode, ixtiyoriy)</label>
+        <input type="text" id="edit-item-barcode" placeholder="Skanerlang yoki kodni kiriting..." />
       </div>
       <div class="form-group">
         <label>Mahsulot rasmi havolasi (URL)</label>

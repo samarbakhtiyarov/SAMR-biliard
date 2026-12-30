@@ -141,6 +141,7 @@ class BarItemCreate(BaseModel):
     name: str
     group_name: Optional[str] = None
     variant_label: Optional[str] = None
+    barcode: Optional[str] = None
     image_url: Optional[str] = None
     cost_price: float = Field(default=0.0, ge=0.0)
     price: float = Field(gt=0)
@@ -153,6 +154,7 @@ class BarItemUpdate(BaseModel):
     name: Optional[str] = None
     group_name: Optional[str] = None
     variant_label: Optional[str] = None
+    barcode: Optional[str] = None
     image_url: Optional[str] = None
     cost_price: Optional[float] = Field(default=None, ge=0.0)
     price: Optional[float] = Field(default=None, gt=0)

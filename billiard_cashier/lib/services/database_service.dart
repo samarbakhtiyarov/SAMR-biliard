@@ -41,6 +41,9 @@ class DatabaseService {
         try {
           await db.execute("ALTER TABLE menu_items ADD COLUMN image_url TEXT DEFAULT ''");
         } catch (_) {}
+        try {
+          await db.execute("ALTER TABLE menu_items ADD COLUMN barcode TEXT DEFAULT ''");
+        } catch (_) {}
         await db.execute('''
           CREATE TABLE IF NOT EXISTS app_settings (
             key TEXT PRIMARY KEY,
@@ -346,6 +349,7 @@ class DatabaseService {
   Future<void> addOrderItem({
     required String sessionId,
     required MenuItem item,
+    bool enqueueSync = true,
   }) async {
     final database = await db;
     final existing = await database.query(
@@ -371,13 +375,15 @@ class DatabaseService {
         where: 'id = ?',
         whereArgs: [current.id],
       );
-      await _enqueueSync(
-        database,
-        entityType: 'order_item',
-        entityId: updated.id,
-        action: 'update',
-        payload: updated.toMap(),
-      );
+      if (enqueueSync) {
+        await _enqueueSync(
+          database,
+          entityType: 'order_item',
+          entityId: updated.id,
+          action: 'update',
+          payload: updated.toMap(),
+        );
+      }
     } else {
       final order = OrderItem(
         id: _uuid.v4(),
@@ -388,13 +394,15 @@ class DatabaseService {
         quantity: 1,
       );
       await database.insert('order_items', order.toMap());
-      await _enqueueSync(
-        database,
-        entityType: 'order_item',
-        entityId: order.id,
-        action: 'create',
-        payload: order.toMap(),
-      );
+      if (enqueueSync) {
+        await _enqueueSync(
+          database,
+          entityType: 'order_item',
+          entityId: order.id,
+          action: 'create',
+          payload: order.toMap(),
+        );
+      }
     }
 
     // Recalculate bar_total on session
@@ -406,6 +414,35 @@ class DatabaseService {
       where: 'id = ?',
       whereArgs: [sessionId],
     );
+  }
+
+  Future<void> syncSessionOrdersFromServer(
+    String sessionId,
+    List<dynamic> rawOrders,
+  ) async {
+    if (rawOrders.isEmpty) return;
+    final database = await db;
+    await database.transaction((txn) async {
+      await txn.delete(
+        'order_items',
+        where: 'session_id = ?',
+        whereArgs: [sessionId],
+      );
+      for (final raw in rawOrders) {
+        if (raw is! Map) continue;
+        final m = Map<String, dynamic>.from(raw);
+        final qty = (m['quantity'] as num?)?.toInt() ?? 1;
+        final unitPrice = (m['unit_price'] as num?)?.toInt() ?? 0;
+        await txn.insert('order_items', {
+          'id': 'srv-${m['id'] ?? _uuid.v4()}',
+          'session_id': sessionId,
+          'menu_item_id': (m['bar_item_id'] ?? m['menu_item_id'] ?? '').toString(),
+          'name': (m['item_name'] ?? m['name'] ?? 'Mahsulot').toString(),
+          'price': unitPrice,
+          'quantity': qty,
+        });
+      }
+    });
   }
 
   Future<TableSession> closeSession({
@@ -577,10 +614,21 @@ class DatabaseService {
             'price': ((m['price'] as num?) ?? 0).round(),
             'stock_quantity': ((m['stock_qty'] as num?) ?? (m['stock_quantity'] as num?) ?? (m['stock'] as num?) ?? 0).round(),
             'image_url': (m['image_url'] as String?) ?? '',
+            'barcode': (m['barcode'] as String?) ?? '',
           });
         }
       }
     });
+  }
+
+  Future<void> updateMenuItemBarcode(String id, String barcode) async {
+    final database = await db;
+    await database.update(
+      'menu_items',
+      {'barcode': barcode.trim()},
+      where: 'id = ?',
+      whereArgs: [id],
+    );
   }
 
   Future<void> enqueueAction({

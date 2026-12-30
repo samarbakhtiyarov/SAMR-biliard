@@ -253,6 +253,25 @@ class ApiService {
     }
   }
 
+  Future<void> updateBarItemBarcode({
+    required String itemId,
+    required String barcode,
+  }) async {
+    final uri = Uri.parse('$baseUrl/api/bar/items/$itemId');
+    final res = await http
+        .put(
+          uri,
+          headers: _headers,
+          body: jsonEncode({
+            'barcode': barcode.trim().isEmpty ? null : barcode.trim(),
+          }),
+        )
+        .timeout(const Duration(seconds: 6));
+    if (res.statusCode < 200 || res.statusCode >= 300) {
+      throw ApiHttpException(res.statusCode, 'Shtrix-kodni saqlashda xatolik (${res.statusCode})');
+    }
+  }
+
   Future<void> sellBarItems({
     required List<Map<String, dynamic>> items,
     required String paymentMethod,

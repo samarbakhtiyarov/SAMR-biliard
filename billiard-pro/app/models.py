@@ -220,6 +220,7 @@ class BarItem(Base):
     name = Column(String(120), nullable=False)
     group_name = Column(String(120), nullable=True)
     variant_label = Column(String(60), nullable=True)
+    barcode = Column(String(64), nullable=True, index=True)
     image_url = Column(String(255), nullable=True)
     cost_price = Column(Float, default=0.0, nullable=False)
     price = Column(Float, nullable=False)

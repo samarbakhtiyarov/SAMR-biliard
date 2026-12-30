@@ -135,6 +135,7 @@ def list_items(
             "name": i.name,
             "group_name": i.group_name,
             "variant_label": i.variant_label,
+            "barcode": i.barcode or "",
             "image_url": i.image_url,
             "cost_price": i.cost_price,
             "price": i.price,

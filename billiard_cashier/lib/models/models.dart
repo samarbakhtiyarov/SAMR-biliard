@@ -158,6 +158,7 @@ class MenuItem {
   final int price;
   final int? stockQuantity;
   final String imageUrl;
+  final String barcode;
 
   MenuItem({
     required this.id,
@@ -166,6 +167,7 @@ class MenuItem {
     required this.price,
     this.stockQuantity,
     this.imageUrl = '',
+    this.barcode = '',
   });
 
   factory MenuItem.fromMap(Map<String, dynamic> map) => MenuItem(
@@ -175,6 +177,7 @@ class MenuItem {
         price: map['price'] as int,
         stockQuantity: (map['stock_quantity'] as num?)?.toInt(),
         imageUrl: (map['image_url'] as String?) ?? '',
+        barcode: (map['barcode'] as String?) ?? '',
       );
 
   Map<String, dynamic> toMap() => {
@@ -184,6 +187,7 @@ class MenuItem {
         'price': price,
         if (stockQuantity != null) 'stock_quantity': stockQuantity,
         'image_url': imageUrl,
+        'barcode': barcode,
       };
 }
 

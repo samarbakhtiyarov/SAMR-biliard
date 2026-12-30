@@ -40,6 +40,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
   String _barPaymentMethod = 'Naqd';
   String? _selectedBarCategory;
   String _barSearch = '';
+  final TextEditingController _barSearchCtrl = TextEditingController();
+  final FocusNode _barSearchFocus = FocusNode();
   String _debtorSearch = '';
   int _archiveTab = 0;
   String _archiveSearch = '';
@@ -155,6 +157,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
     _receiptHeaderCtrl.dispose();
     _receiptFooterCtrl.dispose();
     _receiptQrCtrl.dispose();
+    _barSearchCtrl.dispose();
+    _barSearchFocus.dispose();
     super.dispose();
   }
 
@@ -254,6 +258,13 @@ class _DashboardScreenState extends State<DashboardScreen> {
             );
             final rawLosses = (active['losses'] as List<dynamic>?) ?? [];
             _tableLosses[tId] = rawLosses.map((e) => Map<String, dynamic>.from(e as Map)).toList();
+            final rawBarOrders = (active['bar_orders'] as List<dynamic>?) ?? [];
+            if (rawBarOrders.isNotEmpty) {
+              await DatabaseService.instance.syncSessionOrdersFromServer(
+                active['id'].toString(),
+                rawBarOrders,
+              );
+            }
           } else if (int.tryParse(sessions[tId]?.id ?? '') != null) {
             sessions.remove(tId);
             _tableLosses.remove(tId);
@@ -3017,6 +3028,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 await DatabaseService.instance.addOrderItem(
                   sessionId: session.id,
                   item: item,
+                  enqueueSync: false,
                 );
               }
               await DatabaseService.instance.decrementMenuItemStock(item.id, entry.value);
@@ -3159,9 +3171,25 @@ class _DashboardScreenState extends State<DashboardScreen> {
                                     itemBuilder: (_, i) {
                                       final item = filtered[i];
                                       final q = draftCart[item.id] ?? 0;
+                                      final stock = item.stockQuantity;
+                                      final outOfStock = stock != null && stock <= 0;
                                       return InkWell(
                                         borderRadius: BorderRadius.circular(12),
-                                        onTap: () => setModalState(() => draftCart[item.id] = q + 1),
+                                        onTap: () {
+                                          if (stock != null && q >= stock) {
+                                            ScaffoldMessenger.of(context).showSnackBar(
+                                              SnackBar(
+                                                content: Text(
+                                                  stock <= 0
+                                                      ? _t('${item.name} omborda tugagan', '${item.name} закончился на складе')
+                                                      : _t('Omborda yetarli emas (qoldiq: $stock)', 'Недостаточно на складе (остаток: $stock)'),
+                                                ),
+                                              ),
+                                            );
+                                            return;
+                                          }
+                                          setModalState(() => draftCart[item.id] = q + 1);
+                                        },
                                         child: Container(
                                           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
                                           decoration: BoxDecoration(
@@ -3194,7 +3222,24 @@ class _DashboardScreenState extends State<DashboardScreen> {
                                                   mainAxisAlignment: MainAxisAlignment.center,
                                                   children: [
                                                     Text(item.name, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13), overflow: TextOverflow.ellipsis),
-                                                    Text(_formatMoney(item.price), style: const TextStyle(color: Color(0xFF22C55E), fontSize: 12)),
+                                                    Row(
+                                                      children: [
+                                                        Text(_formatMoney(item.price), style: const TextStyle(color: Color(0xFF22C55E), fontSize: 12)),
+                                                        if (stock != null) ...[
+                                                          const SizedBox(width: 6),
+                                                          Text(
+                                                            outOfStock ? _t('• Tugagan', '• Нет') : _t('• $stock ta', '• $stock шт'),
+                                                            style: TextStyle(
+                                                              fontSize: 10.5,
+                                                              fontWeight: FontWeight.w600,
+                                                              color: outOfStock
+                                                                  ? const Color(0xFFEF4444)
+                                                                  : (stock <= 5 ? const Color(0xFFF59E0B) : const Color(0xFF7E9489)),
+                                                            ),
+                                                          ),
+                                                        ],
+                                                      ],
+                                                    ),
                                                   ],
                                                 ),
                                               ),
@@ -3401,6 +3446,117 @@ class _DashboardScreenState extends State<DashboardScreen> {
     );
   }
 
+  void _handleBarBarcodeScan(String raw) {
+    final code = raw.trim();
+    if (code.isEmpty) return;
+    final q = code.toLowerCase();
+    final exact = _menu.where((m) => m.barcode.trim().toLowerCase() == q).toList();
+    MenuItem? item = exact.isNotEmpty ? exact.first : null;
+    if (item == null) {
+      final matches = _menu.where((m) => m.name.toLowerCase().contains(q)).toList();
+      if (matches.length == 1) item = matches.first;
+    }
+    if (item != null) {
+      final found = item;
+      final qty = _barCart[found.id] ?? 0;
+      final stock = found.stockQuantity;
+      if (stock != null && qty >= stock) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              stock <= 0
+                  ? _t('${found.name} omborda tugagan', '${found.name} закончился на складе')
+                  : _t('Omborda yetarli emas (qoldiq: $stock)', 'Недостаточно на складе (остаток: $stock)'),
+            ),
+          ),
+        );
+      } else {
+        setState(() {
+          _barCart[found.id] = qty + 1;
+          _barSearch = '';
+          _barSearchCtrl.clear();
+        });
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('${found.name} +1'),
+            duration: const Duration(milliseconds: 900),
+          ),
+        );
+      }
+    } else {
+      setState(() {
+        _barSearch = '';
+        _barSearchCtrl.clear();
+      });
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(_t('Shtrix-kod topilmadi: $code', 'Штрих-код не найден: $code')),
+          duration: const Duration(seconds: 2),
+        ),
+      );
+    }
+    _barSearchFocus.requestFocus();
+  }
+
+  Future<void> _showEditBarcodeDialog(MenuItem item) async {
+    final ctrl = TextEditingController(text: item.barcode);
+    final saved = await showDialog<String>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: const Color(0xFF111C17),
+        title: Text(
+          '${item.name} — ${_t("Shtrix-kod", "Штрих-код")}',
+          style: const TextStyle(color: Colors.white, fontSize: 16),
+        ),
+        content: TextField(
+          controller: ctrl,
+          autofocus: true,
+          style: const TextStyle(color: Colors.white),
+          decoration: InputDecoration(
+            hintText: _t('Skanerlang yoki kodni kiriting...', 'Отсканируйте или введите код...'),
+            hintStyle: const TextStyle(color: Color(0xFF8FA399), fontSize: 13),
+            prefixIcon: const Icon(Icons.qr_code_scanner, color: Color(0xFF10B981)),
+            filled: true,
+            fillColor: const Color(0xFF0A120E),
+            enabledBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(10),
+              borderSide: const BorderSide(color: Color(0xFF1E2E26)),
+            ),
+            focusedBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(10),
+              borderSide: const BorderSide(color: Color(0xFF10B981)),
+            ),
+          ),
+          onSubmitted: (v) => Navigator.pop(ctx, v.trim()),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: Text(_t('Bekor', 'Отмена'), style: const TextStyle(color: Color(0xFF8FA399))),
+          ),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF10B981), foregroundColor: const Color(0xFF05140D)),
+            onPressed: () => Navigator.pop(ctx, ctrl.text.trim()),
+            child: Text(_t('Saqlash', 'Сохранить')),
+          ),
+        ],
+      ),
+    );
+    ctrl.dispose();
+    if (saved == null) return;
+    await DatabaseService.instance.updateMenuItemBarcode(item.id, saved);
+    if (SyncService.instance.isOnline.value) {
+      try {
+        await ApiService.instance.updateBarItemBarcode(itemId: item.id, barcode: saved);
+      } catch (_) {}
+    }
+    await _loadData();
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(_t('Shtrix-kod saqlandi', 'Штрих-код сохранён'))),
+    );
+  }
+
   Widget _buildBarPosView() {
     final cartTotal = _menu.fold<int>(
       0,
@@ -3417,7 +3573,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
     final filteredItems = _menu.where((m) {
       final matchCat = activeCat == 'Barchasi' || m.category == activeCat;
       final matchSearch = _barSearch.isEmpty ||
-          m.name.toLowerCase().contains(_barSearch.toLowerCase());
+          m.name.toLowerCase().contains(_barSearch.toLowerCase()) ||
+          m.barcode.toLowerCase().contains(_barSearch.toLowerCase());
       return matchCat && matchSearch;
     }).toList();
 
@@ -3430,11 +3587,26 @@ class _DashboardScreenState extends State<DashboardScreen> {
               SizedBox(
                 height: 46,
                 child: TextField(
+                  controller: _barSearchCtrl,
+                  focusNode: _barSearchFocus,
                   onChanged: (v) => setState(() => _barSearch = v.trim()),
+                  onSubmitted: _handleBarBarcodeScan,
                   decoration: InputDecoration(
-                    hintText: _t('Mahsulot qidirish...', 'Поиск товара...'),
+                    hintText: _t('Mahsulot qidirish yoki shtrix-kod skaner...', 'Поиск товара или сканер штрих-кода...'),
                     hintStyle: const TextStyle(color: Color(0xFF8FA399), fontSize: 13),
-                    prefixIcon: const Icon(Icons.search, color: Color(0xFF8FA399), size: 20),
+                    prefixIcon: const Icon(Icons.qr_code_scanner, color: Color(0xFF10B981), size: 20),
+                    suffixIcon: _barSearch.isNotEmpty
+                        ? IconButton(
+                            icon: const Icon(Icons.close, color: Color(0xFF8FA399), size: 18),
+                            onPressed: () {
+                              setState(() {
+                                _barSearch = '';
+                                _barSearchCtrl.clear();
+                              });
+                              _barSearchFocus.requestFocus();
+                            },
+                          )
+                        : null,
                     filled: true,
                     fillColor: const Color(0xFF111C17),
                     contentPadding: const EdgeInsets.symmetric(vertical: 0),
@@ -3554,13 +3726,20 @@ class _DashboardScreenState extends State<DashboardScreen> {
                   itemBuilder: (_, i) {
                     final item = filteredItems[i];
                     final qty = _barCart[item.id] ?? 0;
+                    final stock = item.stockQuantity;
+                    final outOfStock = stock != null && stock <= 0;
                     return InkWell(
                       borderRadius: BorderRadius.circular(14),
                     onTap: () {
-                      final stock = item.stockQuantity;
-                      if (stock != null && stock > 0 && qty >= stock) {
+                      if (stock != null && qty >= stock) {
                         ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(content: Text(_t('Omborda yetarli emas (qoldiq: $stock)', 'Недостаточно на складе (остаток: $stock)'))),
+                          SnackBar(
+                            content: Text(
+                              stock <= 0
+                                  ? _t('${item.name} omborda tugagan', '${item.name} закончился на складе')
+                                  : _t('Omborda yetarli emas (qoldiq: $stock)', 'Недостаточно на складе (остаток: $stock)'),
+                            ),
+                          ),
                         );
                         return;
                       }
@@ -3613,6 +3792,33 @@ class _DashboardScreenState extends State<DashboardScreen> {
                                       ),
                                     ),
                                   ),
+                                  if (stock != null)
+                                    Positioned(
+                                      top: 8,
+                                      left: 8,
+                                      child: Container(
+                                        padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+                                        decoration: BoxDecoration(
+                                          color: outOfStock
+                                              ? const Color(0xDD991B1B)
+                                              : (stock <= 5 ? const Color(0xDD92400E) : const Color(0xCC0A120E)),
+                                          borderRadius: BorderRadius.circular(10),
+                                          border: Border.all(
+                                            color: outOfStock
+                                                ? const Color(0xFFEF4444)
+                                                : (stock <= 5 ? const Color(0xFFF59E0B) : const Color(0xFF263B32)),
+                                          ),
+                                        ),
+                                        child: Text(
+                                          outOfStock ? _t('Tugagan', 'Нет') : _t('$stock ta', '$stock шт'),
+                                          style: TextStyle(
+                                            color: outOfStock ? Colors.white : (stock <= 5 ? const Color(0xFFFDE68A) : const Color(0xFFCBD5E1)),
+                                            fontWeight: FontWeight.w700,
+                                            fontSize: 10.5,
+                                          ),
+                                        ),
+                                      ),
+                                    ),
                                   if (qty > 0)
                                     Positioned(
                                       top: 8,
@@ -3651,9 +3857,38 @@ class _DashboardScreenState extends State<DashboardScreen> {
                                   Row(
                                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                                     children: [
-                                      Text(
-                                        _formatMoney(item.price),
-                                        style: const TextStyle(color: Color(0xFF22C55E), fontWeight: FontWeight.bold, fontSize: 14),
+                                      Expanded(
+                                        child: Text(
+                                          _formatMoney(item.price),
+                                          overflow: TextOverflow.ellipsis,
+                                          style: const TextStyle(color: Color(0xFF22C55E), fontWeight: FontWeight.bold, fontSize: 14),
+                                        ),
+                                      ),
+                                      InkWell(
+                                        onTap: () => _showEditBarcodeDialog(item),
+                                        borderRadius: BorderRadius.circular(8),
+                                        child: Tooltip(
+                                          message: item.barcode.isNotEmpty
+                                              ? '${_t("Shtrix-kod", "Штрих-код")}: ${item.barcode}'
+                                              : _t('Shtrix-kod biriktirish', 'Привязать штрих-код'),
+                                          child: Container(
+                                            width: 30,
+                                            height: 30,
+                                            margin: const EdgeInsets.only(right: 6),
+                                            decoration: BoxDecoration(
+                                              color: item.barcode.isNotEmpty ? const Color(0xFF0E2A1F) : const Color(0xFF17241D),
+                                              borderRadius: BorderRadius.circular(8),
+                                              border: Border.all(
+                                                color: item.barcode.isNotEmpty ? const Color(0xFF10B981) : const Color(0xFF263B32),
+                                              ),
+                                            ),
+                                            child: Icon(
+                                              Icons.qr_code_2,
+                                              color: item.barcode.isNotEmpty ? const Color(0xFF10B981) : const Color(0xFF8FA399),
+                                              size: 17,
+                                            ),
+                                          ),
+                                        ),
                                       ),
                                       Container(
                                         width: 30,
@@ -3742,9 +3977,15 @@ class _DashboardScreenState extends State<DashboardScreen> {
                                       icon: Icons.add,
                                       onTap: () {
                                         final stock = m.stockQuantity;
-                                        if (stock != null && stock > 0 && q >= stock) {
+                                        if (stock != null && q >= stock) {
                                           ScaffoldMessenger.of(context).showSnackBar(
-                                            SnackBar(content: Text(_t('Omborda yetarli emas (qoldiq: $stock)', 'Недостаточно на складе (остаток: $stock)'))),
+                                            SnackBar(
+                                              content: Text(
+                                                stock <= 0
+                                                    ? _t('${m.name} omborda tugagan', '${m.name} закончился на складе')
+                                                    : _t('Omborda yetarli emas (qoldiq: $stock)', 'Недостаточно на складе (остаток: $stock)'),
+                                              ),
+                                            ),
                                           );
                                           return;
                                         }

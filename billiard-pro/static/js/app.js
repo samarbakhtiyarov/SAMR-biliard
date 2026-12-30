@@ -1709,7 +1709,7 @@ function renderBarPosPicker() {
   if (!isMobile) {
     if (q) {
       header.innerHTML = `<h4 style="margin:0;">${L('Qidiruv:', 'Поиск:')} "${esc(q)}"</h4>`;
-      const matched = activeItems.filter((i) => (`${i.name} ${i.group_name || ''}`).toLowerCase().includes(q));
+      const matched = activeItems.filter((i) => (`${i.name} ${i.group_name || ''} ${i.barcode || ''}`).toLowerCase().includes(q));
       renderPosEntryCards(grid, buildPosEntries(matched), addToBarCart);
       return;
     }
@@ -1747,7 +1747,7 @@ function renderBarPosPicker() {
 
   let filtered = activeItems;
   if (q) {
-    filtered = activeItems.filter((i) => (`${i.name} ${i.group_name || ''}`).toLowerCase().includes(q));
+    filtered = activeItems.filter((i) => (`${i.name} ${i.group_name || ''} ${i.barcode || ''}`).toLowerCase().includes(q));
   } else if (state.selectedPosCategoryId !== null) {
     filtered = activeItems.filter((i) => i.category_id === state.selectedPosCategoryId);
   }
@@ -1756,6 +1756,26 @@ function renderBarPosPicker() {
 function setPosCategory(catId) {
   state.selectedPosCategoryId = catId;
   renderBarPosPicker();
+}
+function handleBarSearchKey(e) {
+  if (e.key !== 'Enter') return;
+  const input = document.getElementById('bar-pos-search');
+  const raw = (input?.value || '').trim();
+  if (!raw) return;
+  const q = raw.toLowerCase();
+  const activeItems = state.barItems.filter((i) => i.is_active);
+  const byBarcode = activeItems.find((i) => (i.barcode || '').trim().toLowerCase() === q);
+  const match = byBarcode || (() => {
+    const list = activeItems.filter((i) => (`${i.name} ${i.group_name || ''} ${i.barcode || ''}`).toLowerCase().includes(q));
+    return list.length === 1 ? list[0] : null;
+  })();
+  if (match) {
+    e.preventDefault();
+    addToBarCart(match.id);
+    if (input) input.value = '';
+    renderBarPosPicker();
+    showToast(`${match.name} savatga qo'shildi`);
+  }
 }
 function addToBarCart(itemId) {
   const item = state.barItems.find((x) => x.id === itemId);
@@ -2244,6 +2264,7 @@ function openEditBarItemModal(id) {
   document.getElementById('edit-item-name').value = item.name;
   document.getElementById('edit-item-group').value = item.group_name || '';
   document.getElementById('edit-item-variant').value = item.variant_label || '';
+  document.getElementById('edit-item-barcode').value = item.barcode || '';
   document.getElementById('edit-item-image-url').value = item.image_url || '';
   document.getElementById('edit-item-cost').value = item.cost_price;
   document.getElementById('edit-item-price').value = item.price;
@@ -2263,6 +2284,7 @@ document.getElementById('edit-bar-item-form').addEventListener('submit', async (
         name: document.getElementById('edit-item-name').value,
         group_name: document.getElementById('edit-item-group').value.trim() || null,
         variant_label: document.getElementById('edit-item-variant').value.trim() || null,
+        barcode: document.getElementById('edit-item-barcode').value.trim() || null,
         image_url: document.getElementById('edit-item-image-url').value.trim() || null,
         cost_price: Number(document.getElementById('edit-item-cost').value),
         price: Number(document.getElementById('edit-item-price').value),
@@ -2326,6 +2348,7 @@ function openAddBarItemModal() {
   document.getElementById('item-name').value = '';
   document.getElementById('item-group').value = '';
   document.getElementById('item-variant').value = '';
+  document.getElementById('item-barcode').value = '';
   document.getElementById('item-image-url').value = '';
   openModal('modal-add-bar-item');
 }
@@ -2357,6 +2380,7 @@ document.getElementById('add-bar-item-form').addEventListener('submit', async (e
       name: document.getElementById('item-name').value,
       group_name: document.getElementById('item-group').value.trim() || null,
       variant_label: document.getElementById('item-variant').value.trim() || null,
+      barcode: document.getElementById('item-barcode').value.trim() || null,
       image_url: document.getElementById('item-image-url').value.trim() || null,
       cost_price: Number(document.getElementById('item-cost').value || 0),
       price: Number(document.getElementById('item-price').value),
