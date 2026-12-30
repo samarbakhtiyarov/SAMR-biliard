@@ -34,6 +34,10 @@ class StandaloneBarSaleRequest(BaseModel):
     debtor_phone: Optional[str] = None
 
 
+class BarItemBarcodeUpdate(BaseModel):
+    barcode: Optional[str] = Field(default=None, max_length=64)
+
+
 class StockMovementCreate(BaseModel):
     movement_type: str = "in"  # in | out
     quantity: int = Field(ge=1)
@@ -187,6 +191,25 @@ def update_item(
     return {"ok": True}
 
 
+@router.patch("/items/{item_id}/barcode")
+def update_item_barcode(
+    item_id: int,
+    data: BarItemBarcodeUpdate,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_club_user),
+):
+    item = (
+        db.query(BarItem)
+        .filter(BarItem.id == item_id, BarItem.club_id == current_user.club_id)
+        .first()
+    )
+    if not item:
+        raise HTTPException(status_code=404, detail="Mahsulot topilmadi")
+    item.barcode = data.barcode.strip() if data.barcode and data.barcode.strip() else None
+    db.commit()
+    return {"ok": True, "barcode": item.barcode or ""}
+
+
 @router.post("/items/{item_id}/stock-movement", status_code=201)
 def create_stock_movement(
     item_id: int,
@@ -284,16 +307,16 @@ def sell_standalone_bar(
             notes="Avtomatik ochilgan smena",
         )
         db.add(open_shift)
-        db.commit()
-        db.refresh(open_shift)
+        db.flush()
 
     total = 0.0
     parts = []
     bar_items = []
-    for cart in data.items:
+    for cart in sorted(data.items, key=lambda c: c.bar_item_id):
         item = (
             db.query(BarItem)
             .filter(BarItem.id == cart.bar_item_id, BarItem.club_id == current_user.club_id, BarItem.is_active == True)
+            .with_for_update()
             .first()
         )
         if not item:
@@ -368,14 +391,16 @@ def sell_standalone_bar(
 
 @router.get("/sales")
 def list_standalone_sales(
+    limit: int = 200,
     db: Session = Depends(get_db),
     current_user: User = Depends(require_club_user),
 ):
+    safe_limit = max(1, min(limit, 500))
     rows = (
         db.query(StandaloneBarSale)
         .filter(StandaloneBarSale.club_id == current_user.club_id)
         .order_by(StandaloneBarSale.id.desc())
-        .limit(30)
+        .limit(safe_limit)
         .all()
     )
     return [

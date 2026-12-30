@@ -920,9 +920,16 @@ button, .btn, .mode-pill, .nav-item, .mbn-item { touch-action: manipulation; }
 /* Visual Category & Product Cards */
 .bar-pos-layout {
   display: grid;
-  grid-template-columns: 1.55fr 1fr;
+  grid-template-columns: minmax(0, 1.55fr) minmax(280px, 1fr);
   gap: 16px;
   align-items: start;
+}
+.bar-pos-layout > * {
+  min-width: 0;
+}
+.bar-pos-catalog {
+  min-width: 0;
+  overflow: hidden;
 }
 .bar-pos-toolbar {
   margin-bottom: 10px;
@@ -969,13 +976,20 @@ button, .btn, .mode-pill, .nav-item, .mbn-item { touch-action: manipulation; }
 }
 .pos-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
   gap: 8px;
   max-height: 540px;
   overflow-y: auto;
+  overflow-x: hidden;
+}
+.pos-grid > * {
+  min-width: 0;
+  max-width: 100%;
 }
 .pos-row-btn {
   width: 100%;
+  min-width: 0;
+  overflow: hidden;
   background: rgba(255, 255, 255, 0.03);
   border: 1px solid var(--border);
   border-radius: 10px;
@@ -1002,6 +1016,7 @@ button, .btn, .mode-pill, .nav-item, .mbn-item { touch-action: manipulation; }
   align-items: center;
   gap: 10px;
   min-width: 0;
+  flex: 1;
 }
 .pos-row-thumb {
   width: 38px;

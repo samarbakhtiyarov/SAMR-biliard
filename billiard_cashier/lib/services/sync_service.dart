@@ -120,6 +120,11 @@ class SyncService {
               );
             }
           }
+        } else if (entityType == 'bar_barcode') {
+          await ApiService.instance.updateBarItemBarcode(
+            itemId: (item['entity_id'] ?? '').toString(),
+            barcode: (payload['barcode'] as String?) ?? '',
+          );
         } else if (entityType == 'bar_sell') {
           await ApiService.instance.sellBarItems(
             items: (payload['items'] as List<dynamic>).cast<Map<String, dynamic>>(),

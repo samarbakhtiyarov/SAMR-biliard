@@ -3545,10 +3545,20 @@ class _DashboardScreenState extends State<DashboardScreen> {
     ctrl.dispose();
     if (saved == null) return;
     await DatabaseService.instance.updateMenuItemBarcode(item.id, saved);
+    var syncedOnline = false;
     if (SyncService.instance.isOnline.value) {
       try {
         await ApiService.instance.updateBarItemBarcode(itemId: item.id, barcode: saved);
+        syncedOnline = true;
       } catch (_) {}
+    }
+    if (!syncedOnline) {
+      await DatabaseService.instance.enqueueAction(
+        entityType: 'bar_barcode',
+        entityId: item.id,
+        action: 'update',
+        payload: {'barcode': saved},
+      );
     }
     await _loadData();
     if (!mounted) return;

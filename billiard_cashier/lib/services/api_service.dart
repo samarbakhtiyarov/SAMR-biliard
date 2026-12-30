@@ -257,9 +257,9 @@ class ApiService {
     required String itemId,
     required String barcode,
   }) async {
-    final uri = Uri.parse('$baseUrl/api/bar/items/$itemId');
+    final uri = Uri.parse('$baseUrl/api/bar/items/$itemId/barcode');
     final res = await http
-        .put(
+        .patch(
           uri,
           headers: _headers,
           body: jsonEncode({

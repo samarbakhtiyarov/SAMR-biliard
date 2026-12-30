@@ -198,6 +198,7 @@ def start_session(
         db.query(BilliardTable)
         .options(joinedload(BilliardTable.tariff))
         .filter(BilliardTable.id == table_id, BilliardTable.club_id == current_user.club_id)
+        .with_for_update()
         .first()
     )
     if not table:
@@ -268,6 +269,7 @@ def stop_session(
         db.query(BilliardTable)
         .options(joinedload(BilliardTable.tariff))
         .filter(BilliardTable.id == table_id, BilliardTable.club_id == current_user.club_id)
+        .with_for_update()
         .first()
     )
     if not table:
@@ -277,6 +279,7 @@ def stop_session(
         db.query(GameSession)
         .options(joinedload(GameSession.bar_orders).joinedload(SessionBarOrder.bar_item))
         .filter(GameSession.table_id == table_id, GameSession.club_id == current_user.club_id, GameSession.status == "active")
+        .with_for_update()
         .first()
     )
     if not session:
@@ -410,6 +413,7 @@ def cancel_session(
         db.query(BilliardTable)
         .options(joinedload(BilliardTable.tariff))
         .filter(BilliardTable.id == table_id, BilliardTable.club_id == current_user.club_id)
+        .with_for_update()
         .first()
     )
     if not table:
