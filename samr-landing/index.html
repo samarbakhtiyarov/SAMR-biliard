@@ -325,8 +325,89 @@
     .ivory-card {
       background: var(--ivory); border: 1px solid var(--border); border-radius: 18px;
       padding: 22px; display: flex; flex-direction: column; gap: 10px;
+      transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease;
+    }
+    .ivory-card:hover {
+      transform: translateY(-4px);
+      box-shadow: 0 18px 38px rgba(12, 43, 29, 0.08);
+      border-color: rgba(17, 75, 50, 0.35);
     }
     .ivory-card.featured { border: 2px solid var(--forest-2); }
+
+    /* KPI Strip & 6-card Bento Grid */
+    .kpi-strip {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+      margin: 28px auto 0;
+      max-width: 940px;
+    }
+    .kpi-card {
+      background: var(--ivory);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px 16px;
+      text-align: center;
+      box-shadow: 0 6px 20px rgba(12, 43, 29, 0.04);
+    }
+    .kpi-val {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      font-size: 22px;
+      font-weight: 800;
+      color: var(--forest-2);
+      letter-spacing: -0.02em;
+    }
+    .kpi-lbl {
+      font-size: 12px;
+      color: var(--body);
+      margin-top: 2px;
+      font-weight: 500;
+    }
+    .bento-6 {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 16px;
+    }
+    .bento-card {
+      background: var(--ivory);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 22px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease;
+    }
+    .bento-card:hover {
+      transform: translateY(-4px);
+      box-shadow: 0 18px 36px rgba(12, 43, 29, 0.08);
+      border-color: rgba(184, 148, 86, 0.55);
+    }
+    .bento-ico {
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, rgba(17, 75, 50, 0.1), rgba(184, 148, 86, 0.15));
+      border: 1px solid rgba(17, 75, 50, 0.16);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 21px;
+    }
+    .bento-card h3 { font-size: 16.5px; font-weight: 800; }
+    .bento-card p { font-size: 13.5px; color: var(--body); }
+    .reveal {
+      opacity: 0;
+      transform: translateY(18px);
+      transition: opacity 0.55s ease, transform 0.55s ease;
+    }
+    .reveal.in-view {
+      opacity: 1;
+      transform: none;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .reveal { opacity: 1; transform: none; transition: none; }
+    }
     .ivory-card h3 { font-size: 18px; font-weight: 800; }
     .ivory-card p { font-size: 13.5px; color: var(--body); }
     .tag { font-size: 11px; font-weight: 700; padding: 3px 10px; border-radius: 99px; width: fit-content; }
@@ -435,7 +516,8 @@
 
     @media (max-width: 900px) {
       .nav-links { display: none; }
-      .grid-3, .split-2, .foot-grid { grid-template-columns: 1fr; }
+      .grid-3, .bento-6, .split-2, .foot-grid { grid-template-columns: 1fr; }
+      .kpi-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     }
     @media (max-width: 560px) {
       .wrap { padding: 0 14px; }
@@ -469,6 +551,7 @@
       </a>
       <nav class="nav-links">
         <a href="#demo" data-uz="Jonli ekranlar" data-ru="Демо">Jonli ekranlar</a>
+        <a href="#features" data-uz="Imkoniyatlar" data-ru="Возможности">Imkoniyatlar</a>
         <a href="#products" data-uz="Dasturlar" data-ru="Продукты">Dasturlar</a>
         <a href="#pricing" data-uz="Tarif" data-ru="Тариф">Tarif</a>
         <a href="#faq" data-uz="Savol-javob" data-ru="FAQ">Savol-javob</a>
@@ -493,7 +576,7 @@
           <span data-uz="Bilyard klubingiz" data-ru="Ваш бильярдный клуб">Bilyard klubingiz</span>
           <span class="muted-line" data-uz="to'liq nazorat va tartibda" data-ru="под полным контролем">to'liq nazorat va tartibda</span>
         </h1>
-        <p class="hero-sub" data-uz="Stol taymeri, Tuya Wi-Fi chiroq, bar, ombor, qarzdorlar va 80mm chek — bitta tizimda. Telefonda ham, kompyuterda ham ishlaydi." data-ru="Таймеры столов, Wi-Fi свет Tuya, бар, склад, должники и чеки 80мм — в одной системе на телефоне и ПК.">Stol taymeri, Tuya Wi-Fi chiroq, bar, ombor, qarzdorlar va 80mm chek — bitta tizimda. Telefonda ham, kompyuterda ham ishlaydi.</p>
+        <p class="hero-sub" data-uz="Stol taymeri, ESP32 &amp; Tuya Wi-Fi chiroq, bar va shtrix-kod skaner, qarzdorlar va 80mm chek — bitta tizimda. Offline Windows kassa va bulutli veb-panel bilan." data-ru="Таймеры столов, Wi-Fi свет ESP32 и Tuya, бар со штрих-код сканером, должники и чеки 80мм — в одной системе. Офлайн-касса Windows и облачная панель.">Stol taymeri, ESP32 &amp; Tuya Wi-Fi chiroq, bar va shtrix-kod skaner, qarzdorlar va 80mm chek — bitta tizimda. Offline Windows kassa va bulutli veb-panel bilan.</p>
 
         <div class="hero-btns">
           <a href="https://biliard.samr.uz/?register=1" class="btn btn-forest" data-uz="Hoziroq ulanish (7 kun bepul) →" data-ru="Подключиться сейчас (7 дней бесплатно) →">Hoziroq ulanish (7 kun bepul) →</a>
@@ -529,6 +612,25 @@
             </div>
           </div>
         </div>
+
+        <div class="kpi-strip reveal">
+          <div class="kpi-card">
+            <div class="kpi-val">&lt; 0.1 s</div>
+            <div class="kpi-lbl" data-uz="Local Wi-Fi chiroq boshqaruvi" data-ru="Локальный Wi-Fi свет">Local Wi-Fi chiroq boshqaruvi</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-val">24 / 7</div>
+            <div class="kpi-lbl" data-uz="Internetsiz Offline Kassa (.exe)" data-ru="Офлайн-касса (.exe) без интернета">Internetsiz Offline Kassa (.exe)</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-val">100%</div>
+            <div class="kpi-lbl" data-uz="Kassa va smena nazorati" data-ru="Контроль кассы и смен">Kassa va smena nazorati</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-val" data-uz="15 daq" data-ru="15 мин">15 daq</div>
+            <div class="kpi-lbl" data-uz="Klubni ishga tushirish" data-ru="Запуск клуба">Klubni ishga tushirish</div>
+          </div>
+        </div>
       </div>
     </section>
 
@@ -558,6 +660,49 @@
             <video id="showcase-video" controls muted loop playsinline poster="/assets/screen-tables.jpg?v=2" style="display:none;">
               <source src="/assets/samr-demo.mp4?v=4" type="video/mp4" />
             </video>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="features" class="sec" style="padding-bottom:18px;">
+      <div class="wrap">
+        <div class="sec-head">
+          <div class="eyebrow" data-uz="Asosiy imkoniyatlar" data-ru="Ключевые возможности">Asosiy imkoniyatlar</div>
+          <h2 data-uz="Klubingiz uchun hamma narsa tayyor" data-ru="Всё готово для вашего клуба">Klubingiz uchun hamma narsa tayyor</h2>
+          <p data-uz="Real bilyardxona tajribasida sinalgan 6 ta kuchli modul" data-ru="6 мощных модулей, проверенных на реальных бильярдных клубах">Real bilyardxona tajribasida sinalgan 6 ta kuchli modul</p>
+        </div>
+
+        <div class="bento-6">
+          <div class="bento-card reveal">
+            <span class="bento-ico">🖥️</span>
+            <h3 data-uz="Offline Windows Kassa (.exe)" data-ru="Офлайн-касса Windows (.exe)">Offline Windows Kassa (.exe)</h3>
+            <p data-uz="Internet o'chsa ham kassa to'xtamaydi — barcha o'yinlar, bar savdolari va cheklar lokal bazada saqlanadi, internet qaytganda serverga avtomatik yuklanadi." data-ru="Касса работает даже без интернета — все игры, продажи бара и чеки сохраняются локально и автоматически синхронизируются при появлении сети.">Internet o'chsa ham kassa to'xtamaydi — barcha o'yinlar, bar savdolari va cheklar lokal bazada saqlanadi, internet qaytganda serverga avtomatik yuklanadi.</p>
+          </div>
+          <div class="bento-card reveal">
+            <span class="bento-ico">💡</span>
+            <h3 data-uz="ESP32 &amp; Tuya Chiroq Boshqaruvi" data-ru="Управление светом ESP32 и Tuya">ESP32 &amp; Tuya Chiroq Boshqaruvi</h3>
+            <p data-uz="Stol ochilganda chiroq yonadi, yopilganda o'chadi. ESP32 lokal Wi-Fi rele orqali umuman internetsiz ham 0.1 soniyada ishlaydi." data-ru="Свет включается при старте стола и гаснет при закрытии. Локальное реле ESP32 работает за 0.1 сек вообще без интернета.">Stol ochilganda chiroq yonadi, yopilganda o'chadi. ESP32 lokal Wi-Fi rele orqali umuman internetsiz ham 0.1 soniyada ishlaydi.</p>
+          </div>
+          <div class="bento-card reveal">
+            <span class="bento-ico">🔫</span>
+            <h3 data-uz="Bar POS &amp; Shtrix-kod Skaner" data-ru="Бар POS и сканер штрих-кода">Bar POS &amp; Shtrix-kod Skaner</h3>
+            <p data-uz="USB shtrix-kod skaner bilan mahsulotni bir bosishda savatga qo'shing. Tannarx, ombor qoldig'i va minimal zaxira ogohlantirishi avtomatik yuritiladi." data-ru="Добавляйте товары в чек в одно сканирование USB-сканером. Себестоимость, остатки склада и уведомления о нехватке ведутся автоматически.">USB shtrix-kod skaner bilan mahsulotni bir bosishda savatga qo'shing. Tannarx, ombor qoldig'i va minimal zaxira ogohlantirishi avtomatik yuritiladi.</p>
+          </div>
+          <div class="bento-card reveal">
+            <span class="bento-ico">🎱</span>
+            <h3 data-uz="Partiyalik O'yin &amp; VIP Kartalar" data-ru="Учёт партий и VIP-карты">Partiyalik O'yin &amp; VIP Kartalar</h3>
+            <p data-uz="Har bir partiyada kim yutqazganini belgilang — yakunda chekda alohida hisob chiqadi. Doimiy mijozlar uchun VIP foizli chegirma kartalari bor." data-ru="Отмечайте проигравшего в каждой партии — итог автоматически делится в чеке. Для постоянных гостей есть VIP-карты со скидкой.">Har bir partiyada kim yutqazganini belgilang — yakunda chekda alohida hisob chiqadi. Doimiy mijozlar uchun VIP foizli chegirma kartalari bor.</p>
+          </div>
+          <div class="bento-card reveal">
+            <span class="bento-ico">🧾</span>
+            <h3 data-uz="80mm / 58mm Chek + QR kod" data-ru="Чеки 80мм / 58мм + QR-код">80mm / 58mm Chek + QR kod</h3>
+            <p data-uz="Xprinter va barcha termal printerlarga mos ixcham Pro chek: o'yin vaqti, bar ro'yxati, chegirma, to'lov turi va QR kod." data-ru="Компактный Pro-чек для Xprinter и любых термопринтеров: время игры, бар, скидка, способ оплаты и QR-код.">Xprinter va barcha termal printerlarga mos ixcham Pro chek: o'yin vaqti, bar ro'yxati, chegirma, to'lov turi va QR kod.</p>
+          </div>
+          <div class="bento-card reveal">
+            <span class="bento-ico">🛡️</span>
+            <h3 data-uz="Anti-O'g'irlik &amp; Telegram Bot" data-ru="Анти-воровство и Telegram-бот">Anti-O'g'irlik &amp; Telegram Bot</h3>
+            <p data-uz="2 daqiqadan oshgan o'yinni sababsiz bekor qilib bo'lmaydi. Smena Z-hisoboti va shubhali harakatlar egasining Telegramiga boradi." data-ru="Отмена игры дольше 2 минут без причины невозможна. Z-отчёт смены и журнал аудита приходят владельцу в Telegram.">2 daqiqadan oshgan o'yinni sababsiz bekor qilib bo'lmaydi. Smena Z-hisoboti va shubhali harakatlar egasining Telegramiga boradi.</p>
           </div>
         </div>
       </div>
@@ -751,14 +896,14 @@
               <span data-uz="Internet o'chsa nima bo'ladi?" data-ru="Что будет, если пропадёт интернет?">Internet o'chsa nima bo'ladi?</span>
               <span>+</span>
             </button>
-            <div class="faq-a" data-uz="Ochilgan stol taymerlari server vaqti asosida hisoblashda davom etadi, vaqt yo'qolmaydi. Kassa barqaror ishlashi uchun klubda oddiy 4G Wi-Fi router zaxirasi bo'lishi tavsiya etiladi." data-ru="Запущенные таймеры продолжают отсчёт по серверному времени без потерь. Для стабильной работы кассы рекомендуется иметь резервный 4G Wi-Fi роутер.">Ochilgan stol taymerlari server vaqti asosida hisoblashda davom etadi, vaqt yo'qolmaydi. Kassa barqaror ishlashi uchun klubda oddiy 4G Wi-Fi router zaxirasi bo'lishi tavsiya etiladi.</div>
+            <div class="faq-a" data-uz="Ha! Windows uchun SAMR Kassa (.exe) dasturi to'liq Offline rejimda ishlaydi — stol ochish/yopish, bar sotish, chek chiqarish va ESP32 lokal Wi-Fi chiroq boshqaruvi internetsiz ham to'xtamaydi. Internet qaytgach hamma ma'lumotlar bulutga avtomatik sinxronlanadi." data-ru="Да! Приложение SAMR Касса (.exe) для Windows полностью работает офлайн — старт/стоп столов, продажи бара, печать чеков и локальный Wi-Fi свет ESP32 работают без интернета и сами синхронизируются при появлении сети.">Ha! Windows uchun SAMR Kassa (.exe) dasturi to'liq Offline rejimda ishlaydi — stol ochish/yopish, bar sotish, chek chiqarish va ESP32 lokal Wi-Fi chiroq boshqaruvi internetsiz ham to'xtamaydi. Internet qaytgach hamma ma'lumotlar bulutga avtomatik sinxronlanadi.</div>
           </div>
           <div class="faq-item">
             <button type="button" class="faq-q" onclick="this.parentElement.classList.toggle('open')">
-              <span data-uz="Mavjud printer va chiroqlar mos keladimi?" data-ru="Подойдут ли мои принтер и светильники?">Mavjud printer va chiroqlar mos keladimi?</span>
+              <span data-uz="Mavjud printer, skaner va chiroqlar mos keladimi?" data-ru="Подойдут ли мои принтер, сканер и светильники?">Mavjud printer, skaner va chiroqlar mos keladimi?</span>
               <span>+</span>
             </button>
-            <div class="faq-a" data-uz="Ha. Istalgan 80mm va 58mm termal chek printerlari (Xprinter va boshqalar) bilan to'g'ridan-to'g'ri ishlaydi. Stol chiroqlari uchun Smart Life / Tuya ilovasiga ulanadigan oddiy Wi-Fi relelar mos keladi — elektrik bir marta ulab bersa, tizim stol yoqilganda chiroqni avtomatik yoqib-o'chiradi." data-ru="Да. Поддерживаются любые термопринтеры 80мм и 58мм (Xprinter и др.). Для света над столами подходят стандартные Wi-Fi реле Tuya / Smart Life — система сама включает и выключает свет при старте и закрытии стола.">Ha. Istalgan 80mm va 58mm termal chek printerlari (Xprinter va boshqalar) bilan to'g'ridan-to'g'ri ishlaydi. Stol chiroqlari uchun Smart Life / Tuya ilovasiga ulanadigan oddiy Wi-Fi relelar mos keladi — elektrik bir marta ulab bersa, tizim stol yoqilganda chiroqni avtomatik yoqib-o'chiradi.</div>
+            <div class="faq-a" data-uz="Ha. Istalgan 80mm/58mm termal chek printerlari (Xprinter va boshqalar) hamda USB shtrix-kod skanerlar bilan to'g'ridan-to'g'ri ishlaydi. Stol chiroqlari uchun esa ham Tuya/Smart Life Wi-Fi relelar, ham internetsiz ishlaydigan ESP32 lokal Wi-Fi rele modullari qo'llab-quvvatlanadi." data-ru="Да. Поддерживаются любые термопринтеры 80мм/58мм (Xprinter и др.) и USB-сканеры штрих-кодов. Для света над столами подходят как Wi-Fi реле Tuya / Smart Life, так и локальные модули ESP32 без интернета.">Ha. Istalgan 80mm/58mm termal chek printerlari (Xprinter va boshqalar) hamda USB shtrix-kod skanerlar bilan to'g'ridan-to'g'ri ishlaydi. Stol chiroqlari uchun esa ham Tuya/Smart Life Wi-Fi relelar, ham internetsiz ishlaydigan ESP32 lokal Wi-Fi rele modullari qo'llab-quvvatlanadi.</div>
           </div>
           <div class="faq-item">
             <button type="button" class="faq-q" onclick="this.parentElement.classList.toggle('open')">
@@ -954,6 +1099,24 @@
     }
     document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeLegalModal(); });
     setLang(currentLang);
+
+    // Smooth scroll-reveal for KPI & Bento cards
+    (function () {
+      const els = document.querySelectorAll('.reveal');
+      if (!els.length || !('IntersectionObserver' in window)) {
+        els.forEach(el => el.classList.add('in-view'));
+        return;
+      }
+      const io = new IntersectionObserver((entries) => {
+        for (const e of entries) {
+          if (e.isIntersecting) {
+            e.target.classList.add('in-view');
+            io.unobserve(e.target);
+          }
+        }
+      }, { threshold: 0.12 });
+      els.forEach(el => io.observe(el));
+    })();
 
     // Subtle New Year snowfall + gold sparkles
     (function () {
